@@ -1,0 +1,641 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ attempt.exam_type.name }} Live CBT Session — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+<div class="cbt-exam-shell">
+    <div class="container">
+        <!-- Top Exam Status Bar -->
+        <div class="cbt-topbar d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-warning text-dark fw-bold">{{ attempt.exam_type.name }}</span>
+                        <span class="badge {% if attempt.mode == 'exam' %}bg-danger{% else %}bg-success{% endif %}">
+                            {% if attempt.mode == 'exam' %}Timed Exam Mode{% else %}Study / Practice Mode{% endif %}
+                        </span>
+                    </div>
+                    <div class="small mt-1" style="color: rgba(255,255,255,0.8);">
+                        Candidate: <strong class="text-white">{{ attempt.display_candidate }}</strong>
+                        &nbsp;•&nbsp; Progress: <strong class="text-warning" id="overallAnsweredCount">0</strong> / {{ attempt.total_questions }} answered
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="cbt-timer-box" id="cbtTimerBox" title="{% if attempt.mode == 'exam' %}Time Remaining{% else %}Elapsed Study Time{% endif %}">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="cbtTimerDisplay">--:--</span>
+                </div>
+                <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#cbtCalcModal" title="Open CBT Calculator (Shortcut: C)">
+                    <i class="fa-solid fa-calculator me-1"></i> Calculator
+                </button>
+                <button type="button" class="btn btn-primary btn-sm fw-bold px-3" id="openSubmitModalBtn">
+                    <i class="fa-solid fa-paper-plane me-1"></i> Submit Exam
+                </button>
+            </div>
+        </div>
+
+        <!-- Subject Switcher Tabs -->
+        <div class="cbt-subject-tabs" id="subjectTabsBar"></div>
+
+        <div class="row g-4">
+            <!-- Left: Main Question Stage -->
+            <div class="col-lg-8">
+                <div class="cbt-question-stage">
+                    <!-- Question Meta Header -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-dark px-3 py-2" id="qNumberBadge">Question 1 of {{ attempt.total_questions }}</span>
+                            <span class="badge bg-light text-dark border" id="qSubjectBadge"></span>
+                            <span class="badge bg-light text-dark border d-none" id="qYearBadge"></span>
+                            <span class="badge bg-light text-primary border d-none" id="qTopicBadge"></span>
+                        </div>
+                        <button type="button" class="btn btn-outline-warning btn-sm fw-semibold" id="flagBtn" title="Flag for review (Shortcut: F)">
+                            <i class="fa-regular fa-flag me-1"></i> <span>Flag</span>
+                        </button>
+                    </div>
+
+                    <!-- Section / Instruction -->
+                    <div class="small fw-bold text-uppercase text-muted mb-2 d-none" id="qSectionLabel"></div>
+
+                    <!-- Optional Passage -->
+                    <div class="cbt-passage-box d-none" id="qPassageBox"></div>
+
+                    <!-- Optional Diagram Image -->
+                    <img src="" alt="Question Diagram" class="cbt-question-image d-none" id="qImageEl">
+
+                    <!-- Question Prompt -->
+                    <div class="cbt-question-text" id="qTextEl"></div>
+
+                    <!-- Options Container -->
+                    <div id="qOptionsContainer"></div>
+
+                    <!-- Practice Mode Instant Check & Explanation -->
+                    {% if attempt.mode == 'practice' %}
+                    <div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <button type="button" class="btn btn-outline-success btn-sm fw-bold" id="checkAnswerBtn">
+                            <i class="fa-solid fa-lightbulb me-1"></i> Check Answer &amp; Explanation
+                        </button>
+                        <small class="text-muted" id="qSourceRef"></small>
+                    </div>
+                    <div class="cbt-explanation-box d-none" id="practiceExplanationBox">
+                        <div class="fw-bold mb-1" id="practiceVerdictLine"></div>
+                        <div id="practiceExplanationText"></div>
+                    </div>
+                    {% else %}
+                    <div class="mt-2 text-end">
+                        <small class="text-muted" id="qSourceRef"></small>
+                    </div>
+                    {% endif %}
+
+                    <!-- Bottom Navigation Controls -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" id="prevBtn">
+                                <i class="fa-solid fa-arrow-left me-1"></i> Previous
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" id="clearChoiceBtn" title="Clear selected option">
+                                Clear
+                            </button>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-dark px-4" id="nextBtn">
+                                Next <i class="fa-solid fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Question Palette & Shortcuts -->
+            <div class="col-lg-4">
+                <div class="cbt-card mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 fw-bold" id="paletteHeading">Question Navigator</h6>
+                        <small class="text-muted" id="saveStatusLabel"><i class="fa-solid fa-cloud-check text-success me-1"></i>Auto-saved</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+                        <span><span class="palette-legend-dot me-1" style="background: var(--cbt-navy);"></span>Answered</span>
+                        <span><span class="palette-legend-dot me-1" style="background: #fff; border: 1.5px solid #cbd5e1;"></span>Unanswered</span>
+                        <span><span class="palette-legend-dot me-1" style="background: var(--cbt-amber-soft); border: 1.5px solid var(--cbt-amber);"></span>Flagged</span>
+                    </div>
+                    <div class="cbt-palette-grid" id="questionPalette"></div>
+                </div>
+
+                <div class="cbt-card">
+                    <h6 class="mb-2 pb-2 border-bottom small fw-bold text-uppercase text-muted">
+                        <i class="fa-solid fa-keyboard text-warning me-1"></i> Keyboard Controls
+                    </h6>
+                    <div class="row g-2 small">
+                        <div class="col-6"><span class="kbd-key">A</span>–<span class="kbd-key">E</span> Pick Option</div>
+                        <div class="col-6"><span class="kbd-key">N</span> / <span class="kbd-key">→</span> Next</div>
+                        <div class="col-6"><span class="kbd-key">P</span> / <span class="kbd-key">←</span> Previous</div>
+                        <div class="col-6"><span class="kbd-key">F</span> Flag Review</div>
+                        <div class="col-6"><span class="kbd-key">C</span> Calculator</div>
+                        <div class="col-6"><span class="kbd-key">S</span> Submit</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Built-in CBT Calculator Modal -->
+<div class="modal fade" id="cbtCalcModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header py-2" style="background: var(--cbt-navy); color: #fff;">
+                <h6 class="modal-title text-white mb-0"><i class="fa-solid fa-calculator text-warning me-2"></i>CBT Calculator</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="cbt-calc-screen" id="calcScreen">0</div>
+                <div class="cbt-calc-grid">
+                    <button type="button" class="cbt-calc-btn clr" data-calc="C">C</button>
+                    <button type="button" class="cbt-calc-btn clr" data-calc="BS">⌫</button>
+                    <button type="button" class="cbt-calc-btn op" data-calc="sqrt">√</button>
+                    <button type="button" class="cbt-calc-btn op" data-calc="/">÷</button>
+
+                    <button type="button" class="cbt-calc-btn" data-calc="7">7</button>
+                    <button type="button" class="cbt-calc-btn" data-calc="8">8</button>
+                    <button type="button" class="cbt-calc-btn" data-calc="9">9</button>
+                    <button type="button" class="cbt-calc-btn op" data-calc="*">×</button>
+
+                    <button type="button" class="cbt-calc-btn" data-calc="4">4</button>
+                    <button type="button" class="cbt-calc-btn" data-calc="5">5</button>
+                    <button type="button" class="cbt-calc-btn" data-calc="6">6</button>
+                    <button type="button" class="cbt-calc-btn op" data-calc="-">−</button>
+
+                    <button type="button" class="cbt-calc-btn" data-calc="1">1</button>
+                    <button type="button" class="cbt-calc-btn" data-calc="2">2</button>
+                    <button type="button" class="cbt-calc-btn" data-calc="3">3</button>
+                    <button type="button" class="cbt-calc-btn op" data-calc="+">+</button>
+
+                    <button type="button" class="cbt-calc-btn" data-calc="0">0</button>
+                    <button type="button" class="cbt-calc-btn" data-calc=".">.</button>
+                    <button type="button" class="cbt-calc-btn op" data-calc="sq">x²</button>
+                    <button type="button" class="cbt-calc-btn eq" data-calc="=">=</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submission Confirmation Modal -->
+<div class="modal fade" id="submitConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header" style="background: var(--cbt-navy); color: #fff;">
+                <h5 class="modal-title text-white"><i class="fa-solid fa-flag-checkered text-warning me-2"></i>Submit Your CBT Exam?</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3">Please review your attempt summary before submitting for grading:</p>
+                <div class="row g-2 text-center mb-3">
+                    <div class="col-4">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="h4 mb-0 fw-bold text-success" id="modalAnswered">0</div>
+                            <small class="text-muted">Answered</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="h4 mb-0 fw-bold text-danger" id="modalUnanswered">0</div>
+                            <small class="text-muted">Unanswered</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 rounded bg-light border">
+                            <div class="h4 mb-0 fw-bold text-warning" id="modalFlagged">0</div>
+                            <small class="text-muted">Flagged</small>
+                        </div>
+                    </div>
+                </div>
+                <form method="post" action="{% url 'submit_cbt_session' attempt.session_uuid %}" id="finalSubmitForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="answers_json" id="finalAnswersJson">
+                    <input type="hidden" name="time_spent_seconds" id="finalTimeSpent" value="0">
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Return to Exam</button>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">Yes, Submit &amp; Grade Now</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const QUESTIONS = {{ questions_json|safe }};
+    const SUBJECTS = {{ subjects_json|safe }};
+    const MODE = "{{ attempt.mode }}";
+    const SAVE_URL = "{% url 'save_cbt_answer' attempt.session_uuid %}";
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    let currentIndex = 0;
+    let remainingSeconds = {{ remaining_seconds }};
+    let elapsedSeconds = {{ attempt.time_spent_seconds }};
+    let isSubmitting = false;
+    const revealedIndices = new Set();
+
+    const subjectTabsBar = document.getElementById('subjectTabsBar');
+    const qNumberBadge = document.getElementById('qNumberBadge');
+    const qSubjectBadge = document.getElementById('qSubjectBadge');
+    const qYearBadge = document.getElementById('qYearBadge');
+    const qTopicBadge = document.getElementById('qTopicBadge');
+    const qSectionLabel = document.getElementById('qSectionLabel');
+    const qPassageBox = document.getElementById('qPassageBox');
+    const qImageEl = document.getElementById('qImageEl');
+    const qTextEl = document.getElementById('qTextEl');
+    const qOptionsContainer = document.getElementById('qOptionsContainer');
+    const qSourceRef = document.getElementById('qSourceRef');
+    const flagBtn = document.getElementById('flagBtn');
+    const paletteEl = document.getElementById('questionPalette');
+    const paletteHeading = document.getElementById('paletteHeading');
+    const overallAnsweredCount = document.getElementById('overallAnsweredCount');
+    const saveStatusLabel = document.getElementById('saveStatusLabel');
+    const timerDisplay = document.getElementById('cbtTimerDisplay');
+    const timerBox = document.getElementById('cbtTimerBox');
+    const practiceExpBox = document.getElementById('practiceExplanationBox');
+    const practiceVerdict = document.getElementById('practiceVerdictLine');
+    const practiceExpText = document.getElementById('practiceExplanationText');
+    const checkAnswerBtn = document.getElementById('checkAnswerBtn');
+
+    function formatTime(secs) {
+        const h = Math.floor(secs / 3600);
+        const m = Math.floor((secs % 3600) / 60);
+        const s = secs % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function updateTimerTick() {
+        elapsedSeconds += 1;
+        if (MODE === 'exam') {
+            if (remainingSeconds > 0) {
+                remainingSeconds -= 1;
+            }
+            timerDisplay.textContent = formatTime(remainingSeconds);
+            if (remainingSeconds <= 300) {
+                timerBox.classList.add('timer-danger');
+            }
+            if (remainingSeconds <= 0 && !isSubmitting) {
+                autoSubmitExam();
+            }
+        } else {
+            timerDisplay.textContent = formatTime(elapsedSeconds);
+        }
+    }
+
+    timerDisplay.textContent = MODE === 'exam' ? formatTime(remainingSeconds) : formatTime(elapsedSeconds);
+    setInterval(updateTimerTick, 1000);
+
+    function renderSubjectTabs() {
+        const curSubjId = QUESTIONS[currentIndex].subject_id;
+        subjectTabsBar.innerHTML = '';
+        SUBJECTS.forEach(s => {
+            const subjQuestions = QUESTIONS.filter(q => q.subject_id === s.id);
+            const answeredInSubj = subjQuestions.filter(q => q.selected_option).length;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cbt-subj-tab' + (s.id === curSubjId ? ' active' : '');
+            btn.innerHTML = `<span>${s.name}</span><span class="tab-progress">${answeredInSubj}/${subjQuestions.length}</span>`;
+            btn.addEventListener('click', () => {
+                currentIndex = s.first_index;
+                renderQuestion();
+            });
+            subjectTabsBar.appendChild(btn);
+        });
+    }
+
+    function renderPalette() {
+        const curQ = QUESTIONS[currentIndex];
+        const subjQuestions = QUESTIONS.filter(q => q.subject_id === curQ.subject_id);
+        paletteHeading.textContent = `${curQ.subject_name} (${subjQuestions.length})`;
+        paletteEl.innerHTML = '';
+        subjQuestions.forEach((q, localIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cbt-q-num';
+            if (q.selected_option) btn.classList.add('answered');
+            if (q.is_flagged) btn.classList.add('flagged');
+            if (q.index === currentIndex) btn.classList.add('current');
+            btn.textContent = localIdx + 1;
+            btn.addEventListener('click', () => {
+                currentIndex = q.index;
+                renderQuestion();
+            });
+            paletteEl.appendChild(btn);
+        });
+
+        const totalAnswered = QUESTIONS.filter(q => q.selected_option).length;
+        overallAnsweredCount.textContent = totalAnswered;
+    }
+
+    function renderQuestion() {
+        const q = QUESTIONS[currentIndex];
+        const subjQuestions = QUESTIONS.filter(item => item.subject_id === q.subject_id);
+        const localPos = subjQuestions.findIndex(item => item.index === q.index) + 1;
+
+        qNumberBadge.textContent = `Question ${localPos} of ${subjQuestions.length}`;
+        qSubjectBadge.textContent = `${q.subject_name} • ${q.exam_label}`;
+
+        if (q.year) {
+            qYearBadge.textContent = q.year;
+            qYearBadge.classList.remove('d-none');
+        } else {
+            qYearBadge.classList.add('d-none');
+        }
+
+        if (q.topic) {
+            qTopicBadge.textContent = q.topic;
+            qTopicBadge.classList.remove('d-none');
+        } else {
+            qTopicBadge.classList.add('d-none');
+        }
+
+        if (q.section) {
+            qSectionLabel.textContent = q.section;
+            qSectionLabel.classList.remove('d-none');
+        } else {
+            qSectionLabel.classList.add('d-none');
+        }
+
+        if (q.passage) {
+            qPassageBox.textContent = q.passage;
+            qPassageBox.classList.remove('d-none');
+        } else {
+            qPassageBox.classList.add('d-none');
+        }
+
+        if (q.question_image) {
+            qImageEl.src = q.question_image;
+            qImageEl.classList.remove('d-none');
+        } else {
+            qImageEl.classList.add('d-none');
+        }
+
+        qTextEl.innerHTML = q.question_text;
+        qSourceRef.textContent = q.source_reference ? `Source: ${q.source_reference}` : '';
+
+        // Flag button
+        if (q.is_flagged) {
+            flagBtn.classList.remove('btn-outline-warning');
+            flagBtn.classList.add('btn-warning', 'text-dark');
+            flagBtn.innerHTML = '<i class="fa-solid fa-flag me-1"></i> Flagged';
+        } else {
+            flagBtn.classList.add('btn-outline-warning');
+            flagBtn.classList.remove('btn-warning', 'text-dark');
+            flagBtn.innerHTML = '<i class="fa-regular fa-flag me-1"></i> Flag';
+        }
+
+        // Options
+        const isRevealed = MODE === 'practice' && revealedIndices.has(currentIndex);
+        qOptionsContainer.innerHTML = '';
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cbt-option-btn';
+            if (q.selected_option === opt.letter) btn.classList.add('selected');
+            if (isRevealed) {
+                if (opt.letter === q.correct_option) {
+                    btn.classList.add('correct');
+                } else if (q.selected_option === opt.letter && opt.letter !== q.correct_option) {
+                    btn.classList.add('wrong');
+                }
+            }
+            btn.innerHTML = `<span class="cbt-option-letter">${opt.letter}</span><span class="pt-1">${opt.text}</span>`;
+            btn.addEventListener('click', () => selectOption(opt.letter));
+            qOptionsContainer.appendChild(btn);
+        });
+
+        // Practice explanation panel
+        if (practiceExpBox) {
+            if (isRevealed) {
+                practiceExpBox.classList.remove('d-none');
+                if (q.selected_option === q.correct_option) {
+                    practiceVerdict.innerHTML = `<i class="fa-solid fa-circle-check text-success me-1"></i> Correct! Answer is Option ${q.correct_option}.`;
+                } else if (q.selected_option) {
+                    practiceVerdict.innerHTML = `<i class="fa-solid fa-circle-xmark text-danger me-1"></i> You chose ${q.selected_option}. Correct answer is Option ${q.correct_option}.`;
+                } else {
+                    practiceVerdict.innerHTML = `<i class="fa-solid fa-lightbulb text-warning me-1"></i> Correct answer is Option ${q.correct_option}.`;
+                }
+                practiceExpText.textContent = q.explanation || 'No detailed explanation provided for this question yet.';
+            } else {
+                practiceExpBox.classList.add('d-none');
+            }
+        }
+
+        document.getElementById('prevBtn').disabled = (currentIndex === 0);
+        const nextBtn = document.getElementById('nextBtn');
+        if (currentIndex === QUESTIONS.length - 1) {
+            nextBtn.innerHTML = 'Review &amp; Submit <i class="fa-solid fa-flag-checkered ms-1"></i>';
+        } else {
+            nextBtn.innerHTML = 'Next <i class="fa-solid fa-arrow-right ms-1"></i>';
+        }
+
+        renderSubjectTabs();
+        renderPalette();
+    }
+
+    async function persistCurrentQuestion(extra = {}) {
+        const q = QUESTIONS[currentIndex];
+        saveStatusLabel.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Saving...';
+        try {
+            await fetch(SAVE_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF_TOKEN,
+                },
+                body: JSON.stringify({
+                    answer_id: q.answer_id,
+                    selected_option: q.selected_option,
+                    is_flagged: q.is_flagged,
+                    time_spent_seconds: elapsedSeconds,
+                    ...extra,
+                }),
+            });
+            saveStatusLabel.innerHTML = '<i class="fa-solid fa-cloud-check text-success me-1"></i>Auto-saved';
+        } catch (err) {
+            saveStatusLabel.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>Saved locally';
+        }
+    }
+
+    function selectOption(letter) {
+        QUESTIONS[currentIndex].selected_option = letter;
+        renderQuestion();
+        persistCurrentQuestion();
+    }
+
+    document.getElementById('clearChoiceBtn').addEventListener('click', () => {
+        QUESTIONS[currentIndex].selected_option = '';
+        renderQuestion();
+        persistCurrentQuestion();
+    });
+
+    flagBtn.addEventListener('click', () => {
+        QUESTIONS[currentIndex].is_flagged = !QUESTIONS[currentIndex].is_flagged;
+        renderQuestion();
+        persistCurrentQuestion();
+    });
+
+    if (checkAnswerBtn) {
+        checkAnswerBtn.addEventListener('click', () => {
+            revealedIndices.add(currentIndex);
+            renderQuestion();
+        });
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+        if (currentIndex > 0) {
+            currentIndex -= 1;
+            renderQuestion();
+        }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+        if (currentIndex < QUESTIONS.length - 1) {
+            currentIndex += 1;
+            renderQuestion();
+        } else {
+            openSubmitModal();
+        }
+    });
+
+    function buildSubmitPayload() {
+        const map = {};
+        QUESTIONS.forEach(q => { map[q.answer_id] = q.selected_option || ''; });
+        document.getElementById('finalAnswersJson').value = JSON.stringify(map);
+        document.getElementById('finalTimeSpent').value = elapsedSeconds;
+    }
+
+    function openSubmitModal() {
+        const answered = QUESTIONS.filter(q => q.selected_option).length;
+        const flagged = QUESTIONS.filter(q => q.is_flagged).length;
+        document.getElementById('modalAnswered').textContent = answered;
+        document.getElementById('modalUnanswered').textContent = QUESTIONS.length - answered;
+        document.getElementById('modalFlagged').textContent = flagged;
+        buildSubmitPayload();
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('submitConfirmModal'));
+        modal.show();
+    }
+
+    function autoSubmitExam() {
+        isSubmitting = true;
+        buildSubmitPayload();
+        document.getElementById('finalSubmitForm').submit();
+    }
+
+    document.getElementById('openSubmitModalBtn').addEventListener('click', openSubmitModal);
+    document.getElementById('finalSubmitForm').addEventListener('submit', () => {
+        isSubmitting = true;
+        buildSubmitPayload();
+    });
+
+    // Keyboard shortcuts (disabled when calculator or modal is open)
+    document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        const calcOpen = document.getElementById('cbtCalcModal').classList.contains('show');
+        if (calcOpen) return;
+
+        const key = e.key.toUpperCase();
+        if (['A', 'B', 'C', 'D', 'E'].includes(key)) {
+            const q = QUESTIONS[currentIndex];
+            if (q.options.some(o => o.letter === key)) {
+                e.preventDefault();
+                selectOption(key);
+            }
+        } else if (key === 'N' || e.key === 'ArrowRight') {
+            if (currentIndex < QUESTIONS.length - 1) {
+                e.preventDefault();
+                currentIndex += 1;
+                renderQuestion();
+            }
+        } else if (key === 'P' || e.key === 'ArrowLeft') {
+            if (currentIndex > 0) {
+                e.preventDefault();
+                currentIndex -= 1;
+                renderQuestion();
+            }
+        } else if (key === 'F') {
+            e.preventDefault();
+            flagBtn.click();
+        } else if (key === 'S') {
+            e.preventDefault();
+            openSubmitModal();
+        } else if (key === 'C') {
+            e.preventDefault();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('cbtCalcModal')).toggle();
+        }
+    });
+
+    // Built-in CBT Calculator logic
+    let calcExpr = '';
+    const calcScreen = document.getElementById('calcScreen');
+    document.querySelectorAll('.cbt-calc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.dataset.calc;
+            if (val === 'C') {
+                calcExpr = '';
+                calcScreen.textContent = '0';
+                return;
+            }
+            if (val === 'BS') {
+                calcExpr = calcExpr.slice(0, -1);
+                calcScreen.textContent = calcExpr || '0';
+                return;
+            }
+            if (val === 'sqrt') {
+                try {
+                    const num = Function(`"use strict"; return (${calcExpr || '0'})`)();
+                    const res = Math.sqrt(num);
+                    calcExpr = Number.isFinite(res) ? String(Number(res.toFixed(6))) : '';
+                    calcScreen.textContent = calcExpr || 'Error';
+                } catch { calcScreen.textContent = 'Error'; calcExpr = ''; }
+                return;
+            }
+            if (val === 'sq') {
+                try {
+                    const num = Function(`"use strict"; return (${calcExpr || '0'})`)();
+                    const res = num * num;
+                    calcExpr = Number.isFinite(res) ? String(Number(res.toFixed(6))) : '';
+                    calcScreen.textContent = calcExpr || 'Error';
+                } catch { calcScreen.textContent = 'Error'; calcExpr = ''; }
+                return;
+            }
+            if (val === '=') {
+                if (!/^[0-9+\-*/.() ]+$/.test(calcExpr)) {
+                    calcScreen.textContent = 'Error';
+                    calcExpr = '';
+                    return;
+                }
+                try {
+                    const res = Function(`"use strict"; return (${calcExpr})`)();
+                    calcExpr = Number.isFinite(res) ? String(Number(res.toFixed(6))) : '';
+                    calcScreen.textContent = calcExpr || 'Error';
+                } catch {
+                    calcScreen.textContent = 'Error';
+                    calcExpr = '';
+                }
+                return;
+            }
+            calcExpr += val;
+            calcScreen.textContent = calcExpr;
+        });
+    });
+
+    // Initial render
+    renderQuestion();
+})();
+</script>
+{% endblock %}

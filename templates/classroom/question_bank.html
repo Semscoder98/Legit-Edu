@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Past Questions Study Bank — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<section class="page-header py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="cat-badge mb-2">Study Classroom</span>
+                <h1 class="h2 mb-1">Verified Past Questions &amp; Explanations</h1>
+                <p class="mb-0">Study by exam body, subject, year, or topic. Reveal worked solutions, bookmark tough questions, and join student discussions.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'cbt_exam_setup' %}{% if filters.subject %}?subject={{ filters.subject }}{% endif %}" class="btn btn-primary btn-sm fw-bold">
+                    <i class="fa-solid fa-play me-1"></i> Practice in CBT Mode
+                </a>
+                <a href="{% url 'question_upload_portal' %}" class="btn btn-outline-light btn-sm">
+                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Questions
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <!-- Filter Bar Card -->
+        <div class="cbt-card mb-4 p-3 p-md-4">
+            <form method="get" action="{% url 'question_bank' %}" class="row g-2 align-items-end">
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-bold mb-1">Exam Type</label>
+                    <select name="exam" class="form-select form-select-sm">
+                        <option value="">All Exams</option>
+                        {% for et in exam_types %}
+                        <option value="{{ et.slug }}" {% if filters.exam == et.slug %}selected{% endif %}>{{ et.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label small fw-bold mb-1">Subject</label>
+                    <select name="subject" class="form-select form-select-sm">
+                        <option value="">All Subjects</option>
+                        {% for s in subjects %}
+                        <option value="{{ s.slug }}" {% if filters.subject == s.slug %}selected{% endif %}>{{ s.name }} ({{ s.total_question_count }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-bold mb-1">Year</label>
+                    <select name="year" class="form-select form-select-sm">
+                        <option value="">All Years</option>
+                        {% for yr in years %}
+                        <option value="{{ yr }}" {% if filters.year == yr|stringformat:"s" %}selected{% endif %}>{{ yr }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-bold mb-1">Topic</label>
+                    <select name="topic" class="form-select form-select-sm">
+                        <option value="">All Topics</option>
+                        {% for t in topics %}
+                        <option value="{{ t.id }}" {% if filters.topic == t.id|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">Search Keyword</label>
+                    <div class="input-group input-group-sm">
+                        <input type="search" name="q" class="form-control" placeholder="Search question or topic..." value="{{ filters.q }}">
+                        <button type="submit" class="btn btn-primary fw-bold"><i class="fa fa-search"></i></button>
+                    </div>
+                </div>
+                <div class="col-12 d-flex flex-wrap justify-content-between align-items-center pt-2">
+                    <div class="small text-muted">
+                        Showing <strong>{{ total_matched }}</strong> verified past question{{ total_matched|pluralize }}
+                        {% if user.is_authenticated %}
+                        &nbsp;•&nbsp;
+                        <a href="{% url 'question_bank' %}{% if not filters.bookmarked %}?bookmarked=1{% endif %}" class="fw-semibold">
+                            <i class="fa-{% if filters.bookmarked %}solid{% else %}regular{% endif %} fa-bookmark text-warning me-1"></i>
+                            {% if filters.bookmarked %}Show All Questions{% else %}My Bookmarks Only{% endif %}
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% if filters.exam or filters.subject or filters.year or filters.topic or filters.q or filters.bookmarked %}
+                    <a href="{% url 'question_bank' %}" class="small text-danger fw-semibold"><i class="fa-solid fa-xmark me-1"></i>Reset Filters</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Question Cards -->
+        {% for q in page_obj %}
+        <article class="cbt-card mb-4" id="question-{{ q.id }}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="badge bg-dark">{{ q.exam_type.short_code }}</span>
+                    <span class="badge bg-warning text-dark fw-bold">{{ q.subject.name }}</span>
+                    {% if q.year %}<span class="badge bg-light text-dark border">{{ q.year }}</span>{% endif %}
+                    {% if q.topic %}<span class="badge bg-light text-primary border">{{ q.topic.name }}</span>{% endif %}
+                    {% if q.section %}<span class="small text-muted fw-semibold">{{ q.section }}</span>{% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary bookmark-btn {% if q.id in bookmarked_ids %}active btn-warning text-dark{% endif %}"
+                            data-url="{% url 'toggle_question_bookmark' q.id %}" title="Bookmark question">
+                        <i class="fa-{% if q.id in bookmarked_ids %}solid{% else %}regular{% endif %} fa-bookmark"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if q.passage %}
+            <div class="cbt-passage-box">{{ q.passage }}</div>
+            {% endif %}
+            {% if q.question_image %}
+            <img src="{{ q.question_image.url }}" alt="Question figure" class="cbt-question-image">
+            {% endif %}
+
+            <div class="cbt-question-text mb-3">{{ q.question_text|safe }}</div>
+
+            <div class="mb-3 qb-options-group" data-correct="{{ q.correct_option }}">
+                {% for letter, text in q.get_options_list %}
+                <div class="qb-option-item" data-letter="{{ letter }}">
+                    <strong class="me-1">{{ letter }}.</strong>
+                    <span>{{ text }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Action Row -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-success fw-bold reveal-answer-btn" data-target="exp-{{ q.id }}">
+                        <i class="fa-solid fa-eye me-1"></i> Show Answer &amp; Explanation
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#discuss-{{ q.id }}">
+                        <i class="fa-regular fa-comments me-1"></i> Discussions ({{ q.discussions.count }})
+                    </button>
+                </div>
+                {% if q.source_reference %}
+                <small class="text-muted"><i class="fa-solid fa-database me-1"></i>{{ q.source_reference }}</small>
+                {% endif %}
+            </div>
+
+            <!-- Hidden Explanation Panel -->
+            <div class="cbt-explanation-box d-none mt-3" id="exp-{{ q.id }}">
+                <div class="fw-bold mb-1">
+                    <i class="fa-solid fa-circle-check text-success me-1"></i> Correct Answer: Option {{ q.correct_option }}
+                </div>
+                <div>{{ q.explanation|default:"Answer verified. Add a worked explanation or discuss this question below." }}</div>
+            </div>
+
+            <!-- Collapsible Discussions Thread -->
+            <div class="collapse mt-3 pt-3 border-top" id="discuss-{{ q.id }}">
+                <h6 class="small fw-bold text-uppercase text-muted mb-3">Student &amp; Tutor Discussions</h6>
+                {% for d in q.discussions.all %}
+                {% if d.is_approved %}
+                <div class="p-2 px-3 rounded bg-light mb-2 small">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ d.display_name }}</strong>
+                        <span class="text-muted" style="font-size:11px;">{{ d.created_at|timesince }} ago</span>
+                    </div>
+                    <p class="mb-0 mt-1">{{ d.body }}</p>
+                </div>
+                {% endif %}
+                {% empty %}
+                <p class="small text-muted mb-2">No discussion notes yet. Share a helpful trick or ask a question!</p>
+                {% endfor %}
+
+                <form method="post" action="{% url 'add_question_discussion' q.id %}" class="mt-3">
+                    {% csrf_token %}
+                    {% if not user.is_authenticated %}
+                    <input type="text" name="guest_name" class="form-control form-control-sm mb-2" placeholder="Your name (optional)">
+                    {% endif %}
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="body" class="form-control" placeholder="Add a study tip, alternate method, or question..." required>
+                        <button type="submit" class="btn btn-primary fw-bold">Post</button>
+                    </div>
+                </form>
+            </div>
+        </article>
+        {% empty %}
+        <div class="empty-state-card text-center">
+            <i class="fa-solid fa-book-open fa-3x mb-3"></i>
+            <h5>No Past Questions Found for Those Filters</h5>
+            <p class="mb-3">Try clearing your filters or upload your PDF / CSV / JSON question packs into the Question Bank.</p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{% url 'question_bank' %}" class="btn btn-outline-secondary">Reset Filters</a>
+                <a href="{% url 'question_upload_portal' %}" class="btn btn-primary fw-bold">Open Upload Portal</a>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?exam={{ filters.exam }}&subject={{ filters.subject }}&year={{ filters.year }}&topic={{ filters.topic }}&q={{ filters.q }}&page={{ page_obj.previous_page_number }}">Previous</a>
+                </li>
+                {% endif %}
+                <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?exam={{ filters.exam }}&subject={{ filters.subject }}&year={{ filters.year }}&topic={{ filters.topic }}&q={{ filters.q }}&page={{ page_obj.next_page_number }}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    document.querySelectorAll('.reveal-answer-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const card = this.closest('article');
+            const target = document.getElementById(this.dataset.target);
+            const group = card.querySelector('.qb-options-group');
+            const correct = group.dataset.correct;
+            const isHidden = target.classList.contains('d-none');
+
+            target.classList.toggle('d-none', !isHidden);
+            group.querySelectorAll('.qb-option-item').forEach(item => {
+                if (item.dataset.letter === correct) {
+                    item.classList.toggle('is-answer-revealed', isHidden);
+                }
+            });
+            this.innerHTML = isHidden
+                ? '<i class="fa-solid fa-eye-slash me-1"></i> Hide Answer'
+                : '<i class="fa-solid fa-eye me-1"></i> Show Answer &amp; Explanation';
+        });
+    });
+
+    document.querySelectorAll('.bookmark-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            try {
+                const res = await fetch(this.dataset.url, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': CSRF },
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    this.classList.toggle('btn-warning', data.bookmarked);
+                    this.classList.toggle('text-dark', data.bookmarked);
+                    this.innerHTML = data.bookmarked
+                        ? '<i class="fa-solid fa-bookmark"></i>'
+                        : '<i class="fa-regular fa-bookmark"></i>';
+                }
+            } catch (e) {}
+        });
+    });
+})();
+</script>
+{% endblock %}

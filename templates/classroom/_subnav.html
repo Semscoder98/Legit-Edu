@@ -1,0 +1,33 @@
+<div class="classroom-subnav">
+    <div class="container">
+        <div class="classroom-subnav-links">
+            <a href="{% url 'classroom_hub' %}" class="csub-link {% if classroom_tab == 'hub' %}active{% endif %}">
+                <i class="fa-solid fa-house-laptop"></i> Classroom Hub
+            </a>
+            <a href="{% url 'jamb_exam_setup' %}" class="csub-link {% if classroom_tab == 'jamb' %}active{% endif %}">
+                <i class="fa-solid fa-graduation-cap"></i> JAMB CBT
+            </a>
+            <a href="{% url 'cbt_exam_setup' %}" class="csub-link {% if classroom_tab == 'cbt' %}active{% endif %}">
+                <i class="fa-solid fa-laptop-file"></i> Practice CBT
+            </a>
+            <a href="{% url 'exam_type_setup' 'waec' %}" class="csub-link {% if classroom_tab == 'waec' %}active{% endif %}">
+                <i class="fa-solid fa-certificate"></i> WAEC
+            </a>
+            <a href="{% url 'exam_type_setup' 'neco' %}" class="csub-link {% if classroom_tab == 'neco' %}active{% endif %}">
+                <i class="fa-solid fa-book-bookmark"></i> NECO
+            </a>
+            <a href="{% url 'exam_type_setup' 'post-utme' %}" class="csub-link {% if classroom_tab == 'post-utme' %}active{% endif %}">
+                <i class="fa-solid fa-building-columns"></i> Post-UTME
+            </a>
+            <a href="{% url 'question_bank' %}" class="csub-link {% if classroom_tab == 'questions' %}active{% endif %}">
+                <i class="fa-solid fa-book-open-reader"></i> Past Questions
+            </a>
+            <a href="{% url 'classroom_analytics' %}" class="csub-link {% if classroom_tab == 'analytics' %}active{% endif %}">
+                <i class="fa-solid fa-chart-simple"></i> Results &amp; Leaderboard
+            </a>
+            <a href="{% url 'question_upload_portal' %}" class="csub-link csub-upload {% if classroom_tab == 'upload' %}active{% endif %}">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Upload Questions
+            </a>
+        </div>
+    </div>
+</div>

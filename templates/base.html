@@ -75,6 +75,21 @@
                     </ul>
                 </li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'scholarship_list' %}">Scholarship</a></li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="{% url 'classroom_hub' %}" data-bs-toggle="dropdown">
+                        <i class="fa-solid fa-laptop-code me-1" style="color:#FCAF01;"></i>Classroom &amp; CBT
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item fw-semibold" href="{% url 'classroom_hub' %}"><i class="fa-solid fa-house-laptop me-2 text-warning"></i>Classroom Hub</a></li>
+                        <li><a class="dropdown-item" href="{% url 'jamb_exam_setup' %}"><i class="fa-solid fa-graduation-cap me-2 text-warning"></i>JAMB (UTME) CBT</a></li>
+                        <li><a class="dropdown-item" href="{% url 'cbt_exam_setup' %}"><i class="fa-solid fa-laptop-file me-2 text-warning"></i>Practice CBT Center</a></li>
+                        <li><a class="dropdown-item" href="{% url 'exam_type_setup' 'waec' %}"><i class="fa-solid fa-certificate me-2 text-warning"></i>WAEC / NECO / Post-UTME</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'question_bank' %}"><i class="fa-solid fa-book-open-reader me-2"></i>Past Questions Bank</a></li>
+                        <li><a class="dropdown-item" href="{% url 'classroom_analytics' %}"><i class="fa-solid fa-trophy me-2"></i>Results &amp; Leaderboard</a></li>
+                        <li><a class="dropdown-item" href="{% url 'question_upload_portal' %}"><i class="fa-solid fa-cloud-arrow-up me-2"></i>Upload Questions (PDF/CSV)</a></li>
+                    </ul>
+                </li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'contact' %}">Contact</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
             </ul>
@@ -131,6 +146,8 @@
                 <h6 class="footer-heading">Quick Links</h6>
                 <ul class="footer-links">
                     <li><a href="{% url 'home' %}">Home</a></li>
+                    <li><a href="{% url 'classroom_hub' %}">Classroom &amp; CBT</a></li>
+                    <li><a href="{% url 'jamb_exam_setup' %}">JAMB CBT Practice</a></li>
                     <li><a href="{% url 'post_list' %}">Blog</a></li>
                     <li><a href="{% url 'scholarship_list' %}">Scholarships</a></li>
                     <li><a href="{% url 'about' %}">About Us</a></li>

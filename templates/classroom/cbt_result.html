@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}CBT Result &amp; Corrections — {{ attempt.exam_type.name }} — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<!-- Score Summary Banner -->
+<section class="classroom-hero py-4">
+    <div class="container position-relative" style="z-index:2;">
+        <div class="row align-items-center g-4">
+            <div class="col-md-4 text-center">
+                <div class="score-ring-wrap" style="--pct: {{ attempt.score_percentage|floatformat:0 }};">
+                    <div class="score-ring-inner">
+                        <div class="score-ring-main">{{ attempt.scaled_score }}</div>
+                        <div class="score-ring-sub">out of {{ attempt.exam_type.max_score }} ({{ attempt.score_percentage|floatformat:1 }}%)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-warning text-dark fw-bold">{{ attempt.exam_type.name }}</span>
+                    <span class="badge bg-light text-dark">{{ attempt.get_mode_display }}</span>
+                    <span class="badge bg-secondary">{{ attempt.completed_at|date:"M j, Y • g:i A" }}</span>
+                </div>
+                <h1 class="h2 mb-2">{{ remark_title }}</h1>
+                <p class="mb-3" style="color: rgba(255,255,255,0.84);">{{ remark_text }}</p>
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-sm-3">
+                        <div class="hero-stat-box py-2">
+                            <div class="h5 mb-0 fw-bold text-success">{{ attempt.correct_count }}</div>
+                            <div class="hero-stat-label">Correct</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="hero-stat-box py-2">
+                            <div class="h5 mb-0 fw-bold text-danger">{{ attempt.wrong_count }}</div>
+                            <div class="hero-stat-label">Wrong</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="hero-stat-box py-2">
+                            <div class="h5 mb-0 fw-bold text-warning">{{ attempt.unanswered_count }}</div>
+                            <div class="hero-stat-label">Skipped</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="hero-stat-box py-2">
+                            <div class="h5 mb-0 fw-bold text-white">{{ time_formatted }}</div>
+                            <div class="hero-stat-label">{{ avg_secs_per_q }}s / Question</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    {% if missed_count > 0 %}
+                    <form method="post" action="{% url 'retake_missed_questions' attempt.session_uuid %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary fw-bold">
+                            <i class="fa-solid fa-rotate-right me-1"></i> Retake {{ missed_count }} Missed Question{{ missed_count|pluralize }}
+                        </button>
+                    </form>
+                    {% endif %}
+                    <a href="{% url 'jamb_exam_setup' %}" class="btn btn-outline-light">
+                        <i class="fa-solid fa-play me-1"></i> New JAMB Mock
+                    </a>
+                    <a href="{% url 'classroom_analytics' %}" class="btn btn-outline-warning">
+                        <i class="fa-solid fa-trophy me-1"></i> History &amp; Leaderboard
+                    </a>
+                    <button type="button" class="btn btn-outline-light" onclick="window.print()">
+                        <i class="fa-solid fa-print me-1"></i> Print Slip
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Subject Breakdown & Corrections -->
+<section class="py-5">
+    <div class="container">
+        <!-- Subject Breakdown -->
+        <div class="cbt-card mb-4">
+            <h4 class="mb-3"><i class="fa-solid fa-chart-column text-warning me-2"></i>Subject-by-Subject Breakdown</h4>
+            <div class="row g-3">
+                {% for s in subject_breakdown %}
+                <div class="col-md-6">
+                    <div class="p-3 rounded border bg-light h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>{{ s.subject.name }}</strong>
+                            <span class="fw-bold {% if s.percentage >= 70 %}text-success{% elif s.percentage >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                {{ s.correct }}/{{ s.total }} ({{ s.percentage }}% • {{ s.scaled_100 }}/100)
+                            </span>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div class="progress-bar {% if s.percentage >= 70 %}bg-success{% elif s.percentage >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 style="width: {{ s.percentage }}%"></div>
+                        </div>
+                        <div class="d-flex gap-3 small text-muted">
+                            <span class="text-success"><i class="fa-solid fa-check me-1"></i>{{ s.correct }} right</span>
+                            <span class="text-danger"><i class="fa-solid fa-xmark me-1"></i>{{ s.wrong }} wrong</span>
+                            <span><i class="fa-regular fa-circle me-1"></i>{{ s.unanswered }} skipped</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Question-by-Question Corrections -->
+        <div class="cbt-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <div>
+                    <h4 class="mb-0">Detailed Corrections &amp; Worked Solutions</h4>
+                    <small class="text-muted">Review every question, see what you picked vs the correct answer</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2" id="reviewFilterBar">
+                    <button type="button" class="filter-btn active" data-filter="all">All ({{ attempt.total_questions }})</button>
+                    <button type="button" class="filter-btn" data-filter="wrong">Wrong ({{ attempt.wrong_count }})</button>
+                    <button type="button" class="filter-btn" data-filter="unanswered">Skipped ({{ attempt.unanswered_count }})</button>
+                    <button type="button" class="filter-btn" data-filter="correct">Correct ({{ attempt.correct_count }})</button>
+                </div>
+            </div>
+
+            {% for ans in answers %}
+            <div class="review-q-item border rounded-3 p-4 mb-3 {% if ans.is_correct %}border-success-subtle{% elif ans.selected_option %}border-danger-subtle{% else %}border-warning-subtle{% endif %}"
+                 data-status="{% if ans.is_correct %}correct{% elif ans.selected_option %}wrong{% else %}unanswered{% endif %}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <span class="badge bg-dark">Q{{ ans.order }}</span>
+                        <span class="badge bg-light text-dark border">{{ ans.subject.name }}</span>
+                        {% if ans.question.year %}<span class="badge bg-light text-dark border">{{ ans.question.year }}</span>{% endif %}
+                        {% if ans.question.topic %}<span class="badge bg-light text-primary border">{{ ans.question.topic.name }}</span>{% endif %}
+                    </div>
+                    {% if ans.is_correct %}
+                    <span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Correct</span>
+                    {% elif ans.selected_option %}
+                    <span class="badge bg-danger"><i class="fa-solid fa-xmark me-1"></i>Wrong (You picked {{ ans.selected_option }})</span>
+                    {% else %}
+                    <span class="badge bg-warning text-dark"><i class="fa-solid fa-minus me-1"></i>Unanswered</span>
+                    {% endif %}
+                </div>
+
+                {% if ans.question.passage %}
+                <div class="cbt-passage-box">{{ ans.question.passage }}</div>
+                {% endif %}
+                {% if ans.question.question_image %}
+                <img src="{{ ans.question.question_image.url }}" alt="Question visual" class="cbt-question-image">
+                {% endif %}
+
+                <p class="fw-semibold mb-3">{{ ans.question.question_text|safe }}</p>
+
+                <div class="mb-3">
+                    {% for letter, text in ans.question.get_options_list %}
+                    <div class="qb-option-item
+                        {% if letter == ans.question.correct_option %}is-answer-revealed{% elif letter == ans.selected_option and not ans.is_correct %}bg-danger-subtle border-danger-subtle text-danger{% endif %}">
+                        <strong class="me-1">{{ letter }}.</strong>
+                        <span class="flex-grow-1">{{ text }}</span>
+                        {% if letter == ans.question.correct_option %}
+                        <span class="badge bg-success ms-2">Correct Answer</span>
+                        {% elif letter == ans.selected_option and not ans.is_correct %}
+                        <span class="badge bg-danger ms-2">Your Choice</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if ans.question.explanation %}
+                <div class="cbt-explanation-box mt-2">
+                    <strong><i class="fa-solid fa-lightbulb me-1"></i> Explanation:</strong>
+                    {{ ans.question.explanation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    document.querySelectorAll('#reviewFilterBar button').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#reviewFilterBar button').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const filter = this.dataset.filter;
+            document.querySelectorAll('.review-q-item').forEach(card => {
+                card.style.display = (filter === 'all' || card.dataset.status === filter) ? '' : 'none';
+            });
+        });
+    });
+})();
+</script>
+{% endblock %}

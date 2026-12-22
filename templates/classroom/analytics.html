@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}CBT Results, Analytics &amp; Leaderboard — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<section class="page-header py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="cat-badge mb-2">Performance Center</span>
+                <h1 class="h2 mb-1">Your CBT Progress &amp; Top Scorers Leaderboard</h1>
+                <p class="mb-0">Track your subject accuracy, review past mock slips, and see how you rank among LegitEdu candidates.</p>
+            </div>
+            <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary btn-sm fw-bold">
+                <i class="fa-solid fa-play me-1"></i> Take a New CBT Mock
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Left: Personal Progress & History -->
+            <div class="col-lg-8">
+                <!-- KPI Summary -->
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-4">
+                        <div class="cbt-card text-center py-3">
+                            <div class="h2 fw-bold mb-0" style="color: var(--cbt-navy);">{{ my_attempts|length }}</div>
+                            <small class="text-muted">Completed Sessions</small>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="cbt-card text-center py-3">
+                            <div class="h2 fw-bold mb-0 text-success">{{ avg_score }}%</div>
+                            <small class="text-muted">Average Accuracy</small>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="cbt-card text-center py-3">
+                            <div class="h2 fw-bold mb-0 text-warning">{{ subject_stats|length }}</div>
+                            <small class="text-muted">Subjects Practiced</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subject Mastery -->
+                {% if subject_stats %}
+                <div class="cbt-card mb-4">
+                    <h4 class="mb-3"><i class="fa-solid fa-bullseye text-warning me-2"></i>Subject Mastery Breakdown</h4>
+                    {% for st in subject_stats %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>{{ st.name }}</span>
+                            <span>{{ st.correct }}/{{ st.total }} ({{ st.percentage }}%)</span>
+                        </div>
+                        <div class="progress" style="height: 9px;">
+                            <div class="progress-bar {% if st.percentage >= 70 %}bg-success{% elif st.percentage >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 style="width: {{ st.percentage }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Attempt History Table -->
+                <div class="cbt-card mb-4">
+                    <h4 class="mb-3"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Your Recent CBT Attempts</h4>
+                    {% if my_attempts %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Exam</th>
+                                    <th>Mode</th>
+                                    <th>Subjects</th>
+                                    <th>Score</th>
+                                    <th>Date</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for att in my_attempts %}
+                                <tr>
+                                    <td><strong>{{ att.exam_type.short_code }}</strong></td>
+                                    <td>
+                                        <span class="badge {% if att.mode == 'exam' %}bg-danger-subtle text-danger{% else %}bg-success-subtle text-success{% endif %}">
+                                            {{ att.mode|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% for s in att.subjects.all %}<span class="badge bg-light text-dark border me-1">{{ s.code }}</span>{% endfor %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ att.scaled_score }}/{{ att.exam_type.max_score }}</strong>
+                                        <span class="text-muted">({{ att.score_percentage|floatformat:0 }}%)</span>
+                                    </td>
+                                    <td class="text-muted">{{ att.completed_at|date:"M j, Y" }}</td>
+                                    <td class="text-end">
+                                        <a href="{% url 'cbt_result' att.session_uuid %}" class="btn btn-sm btn-outline-primary">Review</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-3">You haven't completed any CBT sessions on this device/account yet.</p>
+                    <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary btn-sm fw-bold">Start Your First CBT Practice</a>
+                    {% endif %}
+                </div>
+
+                {% if bookmarks %}
+                <div class="cbt-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="fa-solid fa-bookmark text-warning me-2"></i>Your Bookmarked Questions</h5>
+                        <a href="{% url 'question_bank' %}?bookmarked=1" class="small fw-semibold">Open in Study Bank</a>
+                    </div>
+                    {% for bm in bookmarks %}
+                    <div class="py-2 {% if not forloop.last %}border-bottom{% endif %} small">
+                        <span class="badge bg-dark me-1">{{ bm.question.exam_type.short_code }}</span>
+                        <span class="badge bg-warning text-dark me-1">{{ bm.question.subject.code }}</span>
+                        <a href="{% url 'question_bank' %}?bookmarked=1#question-{{ bm.question.id }}">{{ bm.question.question_text|striptags|truncatechars:110 }}</a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Right: Leaderboard -->
+            <div class="col-lg-4">
+                <div class="cbt-card">
+                    <h4 class="mb-3 pb-2 border-bottom"><i class="fa-solid fa-trophy text-warning me-2"></i>CBT Leaderboard</h4>
+                    <p class="small text-muted mb-3">Top completed CBT performances across LegitEdu Classroom.</p>
+                    {% for row in leaderboard %}
+                    <div class="d-flex align-items-center justify-content-between py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="badge rounded-pill {% if forloop.counter == 1 %}bg-warning text-dark{% elif forloop.counter == 2 %}bg-secondary{% elif forloop.counter == 3 %}bg-dark{% else %}bg-light text-dark border{% endif %}">
+                                #{{ forloop.counter }}
+                            </span>
+                            <div class="text-truncate">
+                                <strong class="d-block small text-truncate">{{ row.display_candidate }}</strong>
+                                <small class="text-muted">{{ row.exam_type.short_code }} • {{ row.correct_count }}/{{ row.total_questions }} Qs</small>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold text-success d-block small">{{ row.score_percentage|floatformat:0 }}%</span>
+                            <small class="text-muted" style="font-size:11px;">{{ row.scaled_score }}/{{ row.exam_type.max_score }}</small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="small text-muted mb-0">Complete a CBT session with 4+ questions to appear on the leaderboard!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

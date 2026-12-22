@@ -68,6 +68,24 @@
 {% endif %}
 
 <div class="container py-5">
+    <!-- LegitEdu Classroom & CBT Quick-Launch Banner -->
+    <div class="p-4 mb-5 rounded-3 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #00091f 0%, #000E35 60%, #0c225a 100%); box-shadow: 0 10px 30px rgba(0,14,53,.14); border-left: 5px solid #FCAF01;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-warning text-dark fw-bold mb-2"><i class="fa-solid fa-bolt me-1"></i>NEW • LEGIT EDU CLASSROOM</span>
+                <h3 class="text-white mb-1">Practice JAMB, WAEC, NECO &amp; Post-UTME CBT Online</h3>
+                <p class="mb-0 small" style="color: rgba(255,255,255,.82);">Take realistic 4-subject timed JAMB mock exams, study verified past questions with explanations, and track your scores on the leaderboard.</p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary fw-bold"><i class="fa-solid fa-play me-1"></i> JAMB CBT</a>
+                    <a href="{% url 'cbt_exam_setup' %}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center">Practice CBT</a>
+                    <a href="{% url 'question_bank' %}" class="btn btn-outline-warning btn-sm d-inline-flex align-items-center">Past Questions</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="section-header mb-4">

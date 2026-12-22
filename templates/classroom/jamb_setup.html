@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}JAMB (UTME) CBT Practice Simulator — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<section class="page-header py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="cat-badge mb-2">JAMB UTME Simulator</span>
+                <h1 class="h2 mb-1">JAMB CBT Practice &amp; Mock Examination</h1>
+                <p class="mb-0">Use of English is compulsory. Select 3 additional subjects matching your course of study.</p>
+            </div>
+            <a href="{% url 'cbt_exam_setup' %}" class="btn btn-outline-light btn-sm">
+                <i class="fa-solid fa-sliders me-1"></i> Switch to Custom / Single-Subject CBT
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <form method="post" action="{% url 'start_cbt_session' %}" id="jambSetupForm">
+            {% csrf_token %}
+            <input type="hidden" name="exam_type" value="{{ jamb.slug|default:'jamb' }}">
+            {% if english %}
+            <input type="hidden" name="compulsory_subject_id" value="{{ english.id }}">
+            <input type="hidden" name="subjects" value="{{ english.id }}">
+            {% endif %}
+
+            <div class="row g-4">
+                <!-- Left: Subject Selection & Course Presets -->
+                <div class="col-lg-8">
+                    <div class="cbt-card mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h4 class="mb-0">1. Select Your 4 JAMB Subjects</h4>
+                                <small class="text-muted">Quick-pick a course combination or choose any 3 electives below</small>
+                            </div>
+                            <span class="badge bg-dark px-3 py-2" id="jambSelectedCounter">1 / 4 Selected</span>
+                        </div>
+
+                        <!-- Quick Course Presets -->
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            {% for p in presets %}
+                            <button type="button" class="preset-chip" data-preset='{{ p.slugs|join:"," }}'>
+                                <i class="{{ p.icon }}"></i> {{ p.label }}
+                            </button>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Compulsory English -->
+                        {% if english %}
+                        <div class="mb-3">
+                            <label class="small fw-bold text-uppercase text-muted mb-2 d-block">Compulsory Subject</label>
+                            <div class="subject-tile compulsory">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="subject-tile-icon" style="background: var(--cbt-navy); color: var(--cbt-gold);">
+                                        <i class="{{ english.icon }}"></i>
+                                    </div>
+                                    <div>
+                                        <strong>{{ english.name }}</strong>
+                                        <span class="badge bg-dark text-warning ms-2">Compulsory</span>
+                                        <small class="d-block text-muted">Included automatically in every JAMB UTME sitting</small>
+                                    </div>
+                                </div>
+                                <span class="subject-count-pill {% if english.total_question_count > 0 %}has-q{% endif %}">
+                                    {{ english.total_question_count }} Qs ready
+                                </span>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- 3 Electives -->
+                        <label class="small fw-bold text-uppercase text-muted mb-2 d-block">Select 3 Elective Subjects</label>
+                        <div class="row g-2" id="electiveGrid">
+                            {% for subj in elective_subjects %}
+                            <div class="col-sm-6">
+                                <label class="subject-tile elective-tile" data-slug="{{ subj.slug }}">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <input type="checkbox" class="form-check-input jamb-elective-cb mt-0" name="subjects" value="{{ subj.id }}" data-slug="{{ subj.slug }}">
+                                        <div class="subject-tile-icon"><i class="{{ subj.icon }}"></i></div>
+                                        <div class="text-truncate">
+                                            <span class="fw-semibold d-block text-truncate">{{ subj.name }}</span>
+                                            <small class="text-muted" style="font-size:11px;">{{ subj.get_category_display }}</small>
+                                        </div>
+                                    </div>
+                                    <span class="subject-count-pill {% if subj.total_question_count > 0 %}has-q{% endif %}">
+                                        {{ subj.total_question_count }} Qs
+                                    </span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="alert alert-warning small mt-3 mb-0 d-none" id="jambLimitAlert">
+                            <i class="fa-solid fa-circle-info me-1"></i> JAMB UTME allows English Language plus at most <strong>3 elective subjects</strong> (4 subjects total). Deselect one to pick another.
+                        </div>
+                    </div>
+
+                    <!-- Test Mode -->
+                    <div class="cbt-card">
+                        <h4 class="mb-3">2. Choose Practice Mode</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="mode-choice-card active d-block" id="modeExamCard">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <input type="radio" name="mode" value="exam" class="form-check-input mt-1" checked>
+                                        <div>
+                                            <strong class="d-block"><i class="fa-solid fa-stopwatch text-warning me-1"></i> Exam Mode (Timed)</strong>
+                                            <p class="small text-muted mb-0 mt-1">Simulates real JAMB UTME conditions with countdown timer, 400-mark scaling, and full corrections on submission.</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="mode-choice-card d-block" id="modePracticeCard">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <input type="radio" name="mode" value="practice" class="form-check-input mt-1">
+                                        <div>
+                                            <strong class="d-block"><i class="fa-solid fa-book-open text-success me-1"></i> Study / Practice Mode (Untimed)</strong>
+                                            <p class="small text-muted mb-0 mt-1">Learn at your own pace with no countdown timer. Reveal correct answers and step-by-step explanations immediately.</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Exam Configuration & Launch -->
+                <div class="col-lg-4">
+                    <div class="cbt-card mb-4">
+                        <h5 class="mb-3 pb-2 border-bottom">3. Session Settings</h5>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Candidate Name (for Result Slip)</label>
+                            <input type="text" name="candidate_name" class="form-control" placeholder="Enter your name" value="{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Questions Per Subject</label>
+                            <select name="questions_per_subject" class="form-select">
+                                <option value="10">10 Questions / Subject (Quick Drill)</option>
+                                <option value="20" selected>20 Questions / Subject (Standard Practice)</option>
+                                <option value="40">40 Questions / Subject (Full UTME Mock)</option>
+                                <option value="60">60 Questions / Subject (Extended)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="durationGroup">
+                            <label class="form-label small fw-bold">Exam Duration</label>
+                            <select name="duration_minutes" class="form-select">
+                                <option value="30">30 Minutes (Quick Mock)</option>
+                                <option value="60">60 Minutes (1 Hour)</option>
+                                <option value="90">90 Minutes (1 Hr 30 Mins)</option>
+                                <option value="120" selected>120 Minutes (Official JAMB 2 Hours)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Past Question Year</label>
+                            <select name="year" class="form-select">
+                                <option value="">All Available Years (Mixed)</option>
+                                {% for yr in years %}
+                                <option value="{{ yr }}">{{ yr }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" name="include_related_exams" id="includeRelated" checked>
+                            <label class="form-check-label small text-muted" for="includeRelated">
+                                Top up with related past questions if a subject has fewer JAMB items uploaded yet
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold">
+                            <i class="fa-solid fa-play me-2"></i> Start JAMB CBT Now
+                        </button>
+                    </div>
+
+                    <!-- Keyboard Shortcuts Guide -->
+                    <div class="cbt-card">
+                        <h6 class="mb-3 pb-2 border-bottom"><i class="fa-solid fa-keyboard text-warning me-2"></i>CBT Keyboard Shortcuts</h6>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>Select Option</span>
+                            <span><span class="kbd-key">A</span> <span class="kbd-key">B</span> <span class="kbd-key">C</span> <span class="kbd-key">D</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>Next / Previous</span>
+                            <span><span class="kbd-key">N</span> / <span class="kbd-key">P</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>Flag Question</span>
+                            <span><span class="kbd-key">F</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>Toggle Calculator</span>
+                            <span><span class="kbd-key">C</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between small">
+                            <span>Submit Exam</span>
+                            <span><span class="kbd-key">S</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const checkboxes = Array.from(document.querySelectorAll('.jamb-elective-cb'));
+    const counterEl = document.getElementById('jambSelectedCounter');
+    const limitAlert = document.getElementById('jambLimitAlert');
+    const presetButtons = Array.from(document.querySelectorAll('.preset-chip'));
+
+    function refreshSelectionUI() {
+        const checked = checkboxes.filter(cb => cb.checked);
+        checkboxes.forEach(cb => {
+            cb.closest('.subject-tile').classList.toggle('selected', cb.checked);
+        });
+        const total = checked.length + 1;
+        counterEl.textContent = `${total} / 4 Selected`;
+        counterEl.className = total === 4 ? 'badge bg-success px-3 py-2' : 'badge bg-dark px-3 py-2';
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const checked = checkboxes.filter(item => item.checked);
+            if (checked.length > 3) {
+                this.checked = false;
+                limitAlert.classList.remove('d-none');
+                setTimeout(() => limitAlert.classList.add('d-none'), 3500);
+            }
+            presetButtons.forEach(b => b.classList.remove('active'));
+            refreshSelectionUI();
+        });
+    });
+
+    presetButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const slugs = (this.dataset.preset || '').split(',');
+            checkboxes.forEach(cb => {
+                cb.checked = slugs.includes(cb.dataset.slug);
+            });
+            presetButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            refreshSelectionUI();
+        });
+    });
+
+    const modeRadios = document.querySelectorAll('input[name="mode"]');
+    const durationGroup = document.getElementById('durationGroup');
+    const examCard = document.getElementById('modeExamCard');
+    const practiceCard = document.getElementById('modePracticeCard');
+
+    modeRadios.forEach(r => {
+        r.addEventListener('change', function() {
+            const isPractice = this.value === 'practice';
+            durationGroup.style.display = isPractice ? 'none' : 'block';
+            examCard.classList.toggle('active', !isPractice);
+            practiceCard.classList.toggle('active', isPractice);
+        });
+    });
+
+    const defaultSlugs = ['mathematics', 'physics', 'chemistry'];
+    checkboxes.forEach(cb => {
+        if (defaultSlugs.includes(cb.dataset.slug)) cb.checked = true;
+    });
+    refreshSelectionUI();
+})();
+</script>
+{% endblock %}

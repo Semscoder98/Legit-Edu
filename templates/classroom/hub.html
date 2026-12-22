@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}LegitEdu Classroom — JAMB CBT, WAEC, NECO &amp; Past Questions{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<!-- Hero Section -->
+<section class="classroom-hero">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="hero-pill-badge">
+                    <i class="fa-solid fa-bolt"></i> LegitEdu Online Classroom &amp; CBT Portal
+                </div>
+                <h1>Master Your Exams with <span>Real CBT Practice</span></h1>
+                <p class="classroom-hero-lead mb-4">
+                    Prepare for JAMB (UTME), WAEC, NECO, and Post-UTME in one multipurpose study classroom.
+                    Take timed 4-subject mock simulations, study past questions with worked explanations, track subject mastery, and upload PDF past-question banks.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary btn-lg px-4 fw-bold">
+                        <i class="fa-solid fa-play me-2"></i>Start JAMB UTME CBT
+                    </a>
+                    <a href="{% url 'cbt_exam_setup' %}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="fa-solid fa-sliders me-2"></i>Custom CBT Practice
+                    </a>
+                    <a href="{% url 'question_bank' %}" class="btn btn-outline-warning btn-lg px-4">
+                        <i class="fa-solid fa-book-open me-2"></i>Study Past Questions
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="hero-stat-box">
+                            <div class="hero-stat-num">{{ total_questions }}</div>
+                            <div class="hero-stat-label">Verified Questions</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="hero-stat-box">
+                            <div class="hero-stat-num">{{ exam_types|length }}</div>
+                            <div class="hero-stat-label">Exam Categories</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="hero-stat-box">
+                            <div class="hero-stat-num">{{ subjects|length }}</div>
+                            <div class="hero-stat-label">Curriculum Subjects</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="hero-stat-box">
+                            <div class="hero-stat-num">{{ total_attempts }}</div>
+                            <div class="hero-stat-label">CBT Sessions Completed</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Exam Portals Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="section-header mb-4">
+            <h2 class="section-title">Choose Your Examination Portal</h2>
+            <a href="{% url 'cbt_exam_setup' %}" class="view-all">Open Custom CBT Configurator <i class="fa fa-arrow-right ms-1"></i></a>
+        </div>
+
+        <div class="row g-4">
+            {% for exam in exam_types %}
+            <div class="col-md-6 col-xl-3">
+                <div class="exam-portal-card" style="--card-accent: {{ exam.accent_color }};">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="exam-icon-circle">
+                            <i class="{{ exam.icon }}"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0">{{ exam.name }}</h5>
+                            <span class="badge bg-light text-dark border mt-1">{{ exam.question_count }} question{{ exam.question_count|pluralize }}</span>
+                        </div>
+                    </div>
+                    <p class="small text-muted flex-grow-1 mb-3">{{ exam.description|truncatechars:140 }}</p>
+                    <div class="d-flex justify-content-between align-items-center small text-muted mb-3 pt-2 border-top">
+                        <span><i class="fa-regular fa-clock me-1"></i>{{ exam.default_duration_minutes }} mins</span>
+                        <span><i class="fa-solid fa-award me-1"></i>Max {{ exam.max_score }}</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        {% if exam.slug == 'jamb' %}
+                        <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary btn-sm fw-bold">Launch JAMB CBT <i class="fa fa-arrow-right ms-1"></i></a>
+                        {% else %}
+                        <a href="{% url 'exam_type_setup' exam.slug %}" class="btn btn-primary btn-sm fw-bold">Practice {{ exam.short_code }} <i class="fa fa-arrow-right ms-1"></i></a>
+                        {% endif %}
+                        <a href="{% url 'question_bank' %}?exam={{ exam.slug }}" class="btn btn-outline-secondary btn-sm">Study Past Questions</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Classroom Capabilities Strip -->
+        <div class="row g-3 mt-4">
+            <div class="col-md-3 col-6">
+                <div class="cbt-card p-3 h-100 d-flex align-items-center gap-3">
+                    <div class="subject-tile-icon"><i class="fa-solid fa-stopwatch"></i></div>
+                    <div>
+                        <strong class="d-block small">Timed &amp; Study Modes</strong>
+                        <span class="text-muted" style="font-size:12px;">Mock pressure or untimed learning</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="cbt-card p-3 h-100 d-flex align-items-center gap-3">
+                    <div class="subject-tile-icon"><i class="fa-solid fa-calculator"></i></div>
+                    <div>
+                        <strong class="d-block small">Built-in CBT Calculator</strong>
+                        <span class="text-muted" style="font-size:12px;">Just like real UTME centers</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="cbt-card p-3 h-100 d-flex align-items-center gap-3">
+                    <div class="subject-tile-icon"><i class="fa-solid fa-keyboard"></i></div>
+                    <div>
+                        <strong class="d-block small">Keyboard Hotkeys</strong>
+                        <span class="text-muted" style="font-size:12px;">A-D, N, P, F, C &amp; S shortcuts</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="cbt-card p-3 h-100 d-flex align-items-center gap-3">
+                    <div class="subject-tile-icon"><i class="fa-solid fa-file-pdf"></i></div>
+                    <div>
+                        <strong class="d-block small">PDF / CSV / API Upload</strong>
+                        <span class="text-muted" style="font-size:12px;">Expand bank from your PDFs</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Subject Directory & Sidebar -->
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="cbt-card">
+                    <div class="section-header mb-4">
+                        <h3 class="section-title">Browse by Subject</h3>
+                        <a href="{% url 'question_bank' %}" class="view-all">Explore All Past Questions <i class="fa fa-arrow-right ms-1"></i></a>
+                    </div>
+                    <div class="row g-3">
+                        {% for subj in subjects %}
+                        <div class="col-sm-6">
+                            <div class="subject-tile {% if subj.is_compulsory_for_jamb %}compulsory{% endif %}">
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="subject-tile-icon"><i class="{{ subj.icon }}"></i></div>
+                                    <div class="text-truncate">
+                                        <a href="{% url 'question_bank' %}?subject={{ subj.slug }}" class="fw-bold text-dark d-block text-truncate">{{ subj.name }}</a>
+                                        <div class="d-flex gap-2 mt-1">
+                                            <a href="{% url 'cbt_exam_setup' %}?subject={{ subj.slug }}" class="small text-decoration-underline" style="font-size:11.5px;">Practice CBT</a>
+                                            <span class="text-muted" style="font-size:11px;">•</span>
+                                            <a href="{% url 'question_bank' %}?subject={{ subj.slug }}" class="small text-muted" style="font-size:11.5px;">Study</a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="subject-count-pill {% if subj.total_question_count > 0 %}has-q{% endif %}">
+                                    {{ subj.total_question_count }} Qs
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- Leaderboard Card -->
+                <div class="cbt-card mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <h5 class="mb-0"><i class="fa-solid fa-trophy text-warning me-2"></i>Top CBT Scorers</h5>
+                        <a href="{% url 'classroom_analytics' %}" class="small fw-semibold">View All</a>
+                    </div>
+                    {% for entry in top_scores %}
+                    <div class="d-flex align-items-center justify-content-between py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="badge rounded-pill {% if forloop.counter == 1 %}bg-warning text-dark{% elif forloop.counter == 2 %}bg-secondary{% else %}bg-light text-dark border{% endif %}">#{{ forloop.counter }}</span>
+                            <div class="text-truncate">
+                                <strong class="d-block small text-truncate">{{ entry.display_candidate }}</strong>
+                                <small class="text-muted">{{ entry.exam_type.short_code }} • {{ entry.correct_count }}/{{ entry.total_questions }}</small>
+                            </div>
+                        </div>
+                        <span class="fw-bold text-success small">{{ entry.score_percentage|floatformat:0 }}%</span>
+                    </div>
+                    {% empty %}
+                    <p class="small text-muted mb-0">No completed mock scores yet. Be the first on the leaderboard!</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Question Bank Upload CTA -->
+                <div class="cbt-card promo-card mb-4">
+                    <span class="badge bg-warning text-dark mb-2">Admin &amp; Tutors</span>
+                    <h5 class="mb-2">Have PDF Past Questions?</h5>
+                    <p class="small mb-3">
+                        Use our built-in PDF Parser, Excel/CSV &amp; JSON Templates, or ALOC API Sync to populate thousands of real past questions in minutes.
+                    </p>
+                    <a href="{% url 'question_upload_portal' %}" class="btn btn-primary btn-sm fw-bold w-100">
+                        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Open Question Upload Portal
+                    </a>
+                </div>
+
+                {% if recent_batches %}
+                <div class="cbt-card">
+                    <h6 class="mb-3 pb-2 border-bottom">Recent Bank Updates</h6>
+                    {% for batch in recent_batches %}
+                    <div class="small mb-2 pb-2 {% if not forloop.last %}border-bottom{% endif %}">
+                        <div class="fw-semibold text-truncate">{{ batch.source_name }}</div>
+                        <div class="text-muted" style="font-size:12px;">
+                            <span class="badge bg-light text-dark border">{{ batch.get_source_type_display }}</span>
+                            +{{ batch.imported_count }} questions • {{ batch.created_at|timesince }} ago
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

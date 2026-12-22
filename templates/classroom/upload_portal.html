@@ -1,0 +1,710 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Question Bank Uploader &amp; PDF Parser — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<section class="page-header py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="cat-badge mb-2">Question Bank Manager</span>
+                <h1 class="h2 mb-1">Upload PDFs, Templates &amp; Sync Internet Past Questions</h1>
+                <p class="mb-0">
+                    Total active questions in bank: <strong class="text-warning">{{ total_questions }}</strong>.
+                    Import from your PDF past-question packs, downloadable CSV/JSON templates, or ALOC Station API with automatic duplicate prevention.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'download_csv_template' %}" class="btn btn-primary btn-sm fw-bold">
+                    <i class="fa-solid fa-file-csv me-1"></i> Download CSV Template
+                </a>
+                <a href="{% url 'download_json_template' %}" class="btn btn-outline-light btn-sm">
+                    <i class="fa-solid fa-file-code me-1"></i> Download JSON Template
+                </a>
+                <a href="/admin/classroom/question/" class="btn btn-outline-warning btn-sm">
+                    <i class="fa-solid fa-sliders me-1"></i> Django Admin
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        {% if not is_editor %}
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <strong><i class="fa-solid fa-lock me-1"></i> Staff / Admin Access Required to Commit Uploads:</strong>
+                You can download the CSV &amp; JSON templates right now, and log in with a staff/admin account to import PDFs, templates, or API datasets into the live Question Bank.
+            </div>
+            <a href="{% url 'login' %}?next={% url 'question_upload_portal' %}" class="btn btn-dark btn-sm fw-bold">Sign In as Staff</a>
+        </div>
+        {% endif %}
+
+        <!-- Upload Method Tabs -->
+        <ul class="nav nav-pills mb-4 gap-2" id="uploadTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-bold" id="pdf-tab" data-bs-toggle="pill" data-bs-target="#pdfPane" type="button">
+                    <i class="fa-solid fa-file-pdf me-1"></i> 1. PDF / Text Smart Importer
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold" id="template-tab" data-bs-toggle="pill" data-bs-target="#templatePane" type="button">
+                    <i class="fa-solid fa-file-csv me-1"></i> 2. CSV &amp; JSON Template Upload
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold" id="single-tab" data-bs-toggle="pill" data-bs-target="#singlePane" type="button">
+                    <i class="fa-solid fa-plus-circle me-1"></i> 3. Single Question Form
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold" id="api-tab" data-bs-toggle="pill" data-bs-target="#apiPane" type="button">
+                    <i class="fa-solid fa-globe me-1"></i> 4. Sync from Internet API (ALOC / URL)
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- ═══════════════════════════════════════════
+                 TAB 1: PDF / TEXT SMART PARSER & PREVIEW
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-pane fade show active" id="pdfPane" role="tabpanel">
+                <div class="cbt-card mb-4">
+                    <h4 class="mb-2"><i class="fa-solid fa-wand-magic-sparkles text-warning me-2"></i>Upload Past Question PDF or Paste Text</h4>
+                    <p class="small text-muted mb-4">
+                        Drop any JAMB, WAEC, NECO, or Post-UTME practice PDF below. We automatically extract numbered questions (<code>1.</code>, <code>Q1.</code>), options (<code>A.</code>–<code>E.</code>), inline answers (<code>Answer: B</code>), explanations, and end-of-PDF Answer Key tables — then let you <strong>review and edit every question</strong> before saving!
+                    </p>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Target Exam Type</label>
+                            <select id="pdfExamType" class="form-select">
+                                {% for et in exam_types %}
+                                <option value="{{ et.id }}">{{ et.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Target Subject</label>
+                            <select id="pdfSubject" class="form-select">
+                                {% for s in subjects %}
+                                <option value="{{ s.id }}">{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Exam Year (Optional)</label>
+                            <input type="number" id="pdfYear" class="form-control" placeholder="e.g. 2023" min="1978" max="2030">
+                        </div>
+                    </div>
+
+                    <!-- Drag & Drop Zone -->
+                    <div class="pdf-dropzone mb-3" id="pdfDropzone">
+                        <input type="file" id="pdfFileInput" accept=".pdf,.txt" class="d-none">
+                        <i class="fa-solid fa-file-pdf fa-3x text-warning mb-2"></i>
+                        <h5 class="mb-1">Drop Your Practice Questions PDF Here</h5>
+                        <p class="small text-muted mb-2">or click to browse a <code>.pdf</code> or <code>.txt</code> file from your computer</p>
+                        <span class="badge bg-light text-dark border" id="pdfFileStatus">No file selected yet</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold d-flex justify-content-between">
+                            <span>Extracted / Pasted Question Text (You can also copy-paste straight from any PDF or Word doc)</span>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="loadSampleTextBtn">Load Format Example</button>
+                        </label>
+                        <textarea id="rawQuestionText" rows="7" class="form-control font-monospace" style="font-size:12.5px;"
+                            placeholder="1. Which instrument measures relative humidity?&#10;A. Hydrometer&#10;B. Hygrometer&#10;C. Barometer&#10;D. Manometer&#10;Answer: B&#10;Explanation: A hygrometer measures atmospheric relative humidity."></textarea>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="small text-muted" id="pdfParseFeedback"></div>
+                        <button type="button" class="btn btn-primary fw-bold px-4" id="parseQuestionsBtn" {% if not is_editor %}disabled{% endif %}>
+                            <i class="fa-solid fa-magnifying-glass-chart me-1"></i> Parse &amp; Preview Questions
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Editable Preview Card (revealed after parsing) -->
+                <div class="cbt-card d-none" id="pdfPreviewCard">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <div>
+                            <h5 class="mb-0"><i class="fa-solid fa-table-list text-success me-2"></i>Review &amp; Edit Parsed Questions (<span id="previewCountBadge">0</span>)</h5>
+                            <small class="text-muted">Verify options and answer letters below before saving. Duplicates are automatically skipped.</small>
+                        </div>
+                        <button type="button" class="btn btn-success fw-bold px-4" id="commitParsedBtn">
+                            <i class="fa-solid fa-database me-1"></i> Save All to Question Bank
+                        </button>
+                    </div>
+                    <div id="commitResultAlert" class="alert d-none"></div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered preview-edit-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:40px;">#</th>
+                                    <th style="min-width:250px;">Question &amp; Explanation</th>
+                                    <th style="min-width:240px;">Options (A – D)</th>
+                                    <th style="width:95px;">Answer</th>
+                                    <th style="width:50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="previewTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB 2: CSV / JSON TEMPLATE UPLOAD
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-pane fade" id="templatePane" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="cbt-card h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="fa-solid fa-file-csv text-success me-2"></i>Upload CSV Spreadsheet</h5>
+                                <a href="{% url 'download_csv_template' %}" class="btn btn-outline-primary btn-sm">Get CSV Template</a>
+                            </div>
+                            <p class="small text-muted">
+                                Open the CSV template in Excel or Google Sheets, fill in your questions, save as CSV (UTF-8), and upload here. If a row leaves <code>exam_type</code>, <code>subject</code>, or <code>year</code> blank, the defaults below are used.
+                            </p>
+                            <form method="post" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="upload_csv">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">CSV File (.csv)</label>
+                                    <input type="file" name="data_file" accept=".csv" class="form-control" required>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <label class="form-label small fw-bold">Default Exam</label>
+                                        <select name="default_exam" class="form-select form-select-sm">
+                                            {% for et in exam_types %}<option value="{{ et.id }}">{{ et.short_code }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold">Default Subject</label>
+                                        <select name="default_subject" class="form-select form-select-sm">
+                                            <option value="">From CSV</option>
+                                            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label small fw-bold">Year</label>
+                                        <input type="number" name="default_year" class="form-control form-control-sm" placeholder="2023">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary fw-bold w-100" {% if not is_editor %}disabled{% endif %}>
+                                    <i class="fa-solid fa-upload me-1"></i> Import CSV Questions
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="cbt-card h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="fa-solid fa-file-code text-primary me-2"></i>Upload JSON Dataset</h5>
+                                <a href="{% url 'download_json_template' %}" class="btn btn-outline-primary btn-sm">Get JSON Template</a>
+                            </div>
+                            <p class="small text-muted">
+                                Supports our native JSON template as well as standard <strong>ALOC / SdashAPI JSON exports</strong> (<code>option: {a,b,c,d}</code>, <code>answer</code>, <code>solution</code>).
+                            </p>
+                            <form method="post" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="upload_json">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">JSON File (.json)</label>
+                                    <input type="file" name="data_file" accept=".json" class="form-control" required>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <label class="form-label small fw-bold">Default Exam</label>
+                                        <select name="default_exam" class="form-select form-select-sm">
+                                            {% for et in exam_types %}<option value="{{ et.id }}">{{ et.short_code }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold">Default Subject</label>
+                                        <select name="default_subject" class="form-select form-select-sm">
+                                            <option value="">From JSON</option>
+                                            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label small fw-bold">Year</label>
+                                        <input type="number" name="default_year" class="form-control form-control-sm" placeholder="2023">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary fw-bold w-100" {% if not is_editor %}disabled{% endif %}>
+                                    <i class="fa-solid fa-upload me-1"></i> Import JSON Questions
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB 3: SINGLE QUESTION ENTRY FORM
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-pane fade" id="singlePane" role="tabpanel">
+                <div class="cbt-card">
+                    <h4 class="mb-3"><i class="fa-solid fa-pen-to-square text-warning me-2"></i>Add a Single Question (Supports Diagrams &amp; Passages)</h4>
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="single_question">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Exam Type *</label>
+                                <select name="exam_type" class="form-select" required>
+                                    {% for et in exam_types %}<option value="{{ et.id }}">{{ et.name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Subject *</label>
+                                <select name="subject" class="form-select" required>
+                                    {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold">Year</label>
+                                <input type="number" name="year" class="form-control" placeholder="2023">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Topic (Optional)</label>
+                                <input type="text" name="topic_name" class="form-control" placeholder="e.g. Organic Chemistry">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Section / Instruction (Optional)</label>
+                                <input type="text" name="section" class="form-control" placeholder="e.g. Choose the option nearest in meaning">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Diagram / Image (Optional)</label>
+                                <input type="file" name="question_image" accept="image/*" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Comprehension Passage (Optional)</label>
+                                <textarea name="passage" rows="2" class="form-control" placeholder="Paste comprehension passage if applicable..."></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Question Text *</label>
+                                <textarea name="question_text" rows="3" class="form-control" required placeholder="Type the question clearly..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Option A *</label>
+                                <input type="text" name="option_a" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Option B *</label>
+                                <input type="text" name="option_b" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Option C *</label>
+                                <input type="text" name="option_c" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Option D *</label>
+                                <input type="text" name="option_d" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Option E (Optional)</label>
+                                <input type="text" name="option_e" class="form-control">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Correct Answer *</label>
+                                <select name="correct_option" class="form-select" required>
+                                    <option value="A">Option A</option>
+                                    <option value="B">Option B</option>
+                                    <option value="C">Option C</option>
+                                    <option value="D">Option D</option>
+                                    <option value="E">Option E</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Difficulty</label>
+                                <select name="difficulty" class="form-select">
+                                    <option value="easy">Easy</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="hard">Hard</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-bold">Detailed Explanation / Solution</label>
+                                <textarea name="explanation" rows="2" class="form-control" placeholder="Explain why the answer is correct..."></textarea>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Source Reference</label>
+                                <input type="text" name="source_reference" class="form-control" placeholder="e.g. JAMB 2023 Past Q #14">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary fw-bold px-4" {% if not is_editor %}disabled{% endif %}>
+                                    <i class="fa-solid fa-plus me-1"></i> Save Question to Bank
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 TAB 4: EXTERNAL INTERNET API SYNC
+                 ═══════════════════════════════════════════ -->
+            <div class="tab-pane fade" id="apiPane" role="tabpanel">
+                <div class="cbt-card">
+                    <h4 class="mb-2"><i class="fa-solid fa-cloud-arrow-down text-warning me-2"></i>Pull Verified Past Questions from Online Platforms</h4>
+                    <p class="small text-muted mb-4">
+                        Connect directly to <strong>ALOC Station</strong> (<code>aloc.com.ng</code> — 13,000+ verified Nigerian JAMB, WAEC, NECO &amp; Post-UTME past questions with free monthly tier) or any public JSON dataset URL. Imported questions are cached permanently in your local database so students practice fast without hitting rate limits!
+                    </p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="import_api">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Provider</label>
+                                <select name="provider" id="apiProviderSelect" class="form-select">
+                                    <option value="aloc">ALOC Station API v1 (aloc.com.ng)</option>
+                                    <option value="custom_url">Custom Public JSON Feed URL</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8" id="apiKeyGroup">
+                                <label class="form-label small fw-bold">
+                                    API Key {% if has_env_aloc_key %}<span class="badge bg-success ms-1">Loaded from .env</span>{% endif %}
+                                </label>
+                                <input type="password" name="api_key" class="form-control" placeholder="{% if has_env_aloc_key %}Leave blank to use ALOC_API_KEY from .env{% else %}Enter your ALOC_API_KEY (or set ALOC_API_KEY in .env){% endif %}">
+                            </div>
+                            <div class="col-12 d-none" id="customUrlGroup">
+                                <label class="form-label small fw-bold">Public JSON Feed URL</label>
+                                <input type="url" name="custom_url" class="form-control" placeholder="https://raw.githubusercontent.com/.../jamb_questions.json">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Exam Type</label>
+                                <select name="api_exam_type" class="form-select">
+                                    {% for et in exam_types %}<option value="{{ et.id }}">{{ et.name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Subject</label>
+                                <select name="api_subject" class="form-select">
+                                    {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold">Year (Optional)</label>
+                                <input type="number" name="api_year" class="form-control" placeholder="2022">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Max Questions</label>
+                                <input type="number" name="api_limit" class="form-control" value="40" min="1" max="100">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary fw-bold px-4" {% if not is_editor %}disabled{% endif %}>
+                                    <i class="fa-solid fa-rotate me-1"></i> Fetch &amp; Import Questions Now
+                                </button>
+                                <span class="small text-muted ms-3">CLI tip: you can also bulk-import an entire folder of PDFs using <code>python manage.py import_questions --pdf folder/</code></span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Import Audit Log -->
+        <div class="cbt-card mt-5">
+            <h5 class="mb-3 pb-2 border-bottom"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Import History Log</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Source</th>
+                            <th>Type</th>
+                            <th>Exam / Subject</th>
+                            <th>Imported</th>
+                            <th>Duplicates Skipped</th>
+                            <th>Errors</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in recent_batches %}
+                        <tr>
+                            <td class="fw-semibold">{{ b.source_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ b.get_source_type_display }}</span></td>
+                            <td>{{ b.exam_type.short_code|default:"Mixed" }} / {{ b.subject.name|default:"Mixed" }}</td>
+                            <td class="text-success fw-bold">+{{ b.imported_count }}</td>
+                            <td class="text-muted">{{ b.skipped_duplicates }}</td>
+                            <td class="{% if b.error_count %}text-danger fw-bold{% else %}text-muted{% endif %}">{{ b.error_count }}</td>
+                            <td class="text-muted">{{ b.created_at|date:"M j, Y • g:i A" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-muted text-center py-3">No import batches recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<!-- PDF.js CDN for instant, zero-dependency in-browser PDF text extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function() {
+    const CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const PARSE_URL = "{% url 'parse_pdf_upload' %}";
+    const COMMIT_URL = "{% url 'commit_parsed_questions' %}";
+
+    const dropzone = document.getElementById('pdfDropzone');
+    const fileInput = document.getElementById('pdfFileInput');
+    const fileStatus = document.getElementById('pdfFileStatus');
+    const rawTextArea = document.getElementById('rawQuestionText');
+    const parseBtn = document.getElementById('parseQuestionsBtn');
+    const parseFeedback = document.getElementById('pdfParseFeedback');
+    const previewCard = document.getElementById('pdfPreviewCard');
+    const previewBody = document.getElementById('previewTableBody');
+    const previewCount = document.getElementById('previewCountBadge');
+    const commitBtn = document.getElementById('commitParsedBtn');
+    const commitAlert = document.getElementById('commitResultAlert');
+
+    let selectedFile = null;
+    let parsedRows = [];
+
+    if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    async function extractPdfTextInBrowser(file) {
+        if (!window.pdfjsLib) return '';
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let fullText = '';
+        for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            let lastY = null;
+            let pageLines = '';
+            for (const item of content.items) {
+                const y = item.transform ? Math.round(item.transform[5]) : null;
+                if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+                    pageLines += '\n';
+                } else if (pageLines && !pageLines.endsWith(' ') && !pageLines.endsWith('\n')) {
+                    pageLines += ' ';
+                }
+                pageLines += item.str;
+                lastY = y;
+            }
+            fullText += pageLines + '\n\n';
+        }
+        return fullText.trim();
+    }
+
+    async function handleFileSelected(file) {
+        if (!file) return;
+        selectedFile = file;
+        fileStatus.textContent = `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+        parseFeedback.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Reading document...';
+
+        try {
+            if (file.name.toLowerCase().endsWith('.txt')) {
+                rawTextArea.value = await file.text();
+                parseFeedback.innerHTML = '<span class="text-success"><i class="fa-solid fa-check me-1"></i>Text loaded. Click "Parse & Preview Questions".</span>';
+            } else if (file.name.toLowerCase().endsWith('.pdf')) {
+                const extracted = await extractPdfTextInBrowser(file);
+                if (extracted && extracted.length > 30) {
+                    rawTextArea.value = extracted;
+                    parseFeedback.innerHTML = `<span class="text-success"><i class="fa-solid fa-check me-1"></i>Extracted ${extracted.length.toLocaleString()} characters from PDF in-browser! Click "Parse & Preview Questions".</span>`;
+                } else {
+                    parseFeedback.innerHTML = '<span class="text-warning">Browser extraction found minimal text — clicking Parse will try server-side PDF extraction too.</span>';
+                }
+            }
+        } catch (err) {
+            parseFeedback.innerHTML = '<span class="text-warning">Will fall back to server-side PDF extraction when you click Parse.</span>';
+        }
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) handleFileSelected(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => {
+        if (e.target.files.length) handleFileSelected(e.target.files[0]);
+    });
+
+    document.getElementById('loadSampleTextBtn').addEventListener('click', () => {
+        rawTextArea.value = `1. Which of the following is the SI unit of electric current?
+A. Volt
+B. Ohm
+C. Ampere
+D. Watt
+Answer: C
+Explanation: Electric current is measured in Amperes (A).
+
+2. Solve for x if 5x - 10 = 15.
+A. 3
+B. 4
+C. 5
+D. 6
+Answer: C
+Explanation: 5x = 25, so x = 5.`;
+    });
+
+    function renderPreviewTable() {
+        previewCount.textContent = parsedRows.length;
+        previewBody.innerHTML = '';
+        parsedRows.forEach((row, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="text-center fw-bold">${idx + 1}</td>
+                <td>
+                    <textarea class="form-control form-control-sm mb-1" rows="2" data-idx="${idx}" data-field="question_text">${escapeHtml(row.question_text)}</textarea>
+                    <input type="text" class="form-control form-control-sm" placeholder="Explanation (optional)" value="${escapeAttr(row.explanation || '')}" data-idx="${idx}" data-field="explanation">
+                </td>
+                <td>
+                    <div class="input-group input-group-sm mb-1"><span class="input-group-text">A</span><input class="form-control" value="${escapeAttr(row.option_a)}" data-idx="${idx}" data-field="option_a"></div>
+                    <div class="input-group input-group-sm mb-1"><span class="input-group-text">B</span><input class="form-control" value="${escapeAttr(row.option_b)}" data-idx="${idx}" data-field="option_b"></div>
+                    <div class="input-group input-group-sm mb-1"><span class="input-group-text">C</span><input class="form-control" value="${escapeAttr(row.option_c)}" data-idx="${idx}" data-field="option_c"></div>
+                    <div class="input-group input-group-sm"><span class="input-group-text">D</span><input class="form-control" value="${escapeAttr(row.option_d)}" data-idx="${idx}" data-field="option_d"></div>
+                </td>
+                <td>
+                    <select class="form-select form-select-sm ${row.has_answer ? 'border-success' : 'border-warning'}" data-idx="${idx}" data-field="correct_option">
+                        ${['A','B','C','D','E'].map(l => `<option value="${l}" ${row.correct_option === l ? 'selected' : ''}>${l}</option>`).join('')}
+                    </select>
+                    ${row.has_answer ? '<small class="text-success d-block mt-1">Detected</small>' : '<small class="text-warning d-block mt-1">Check key</small>'}
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn" data-idx="${idx}" title="Remove row"><i class="fa-solid fa-trash"></i></button>
+                </td>
+            `;
+            previewBody.appendChild(tr);
+        });
+
+        previewBody.querySelectorAll('[data-field]').forEach(input => {
+            input.addEventListener('input', function() {
+                parsedRows[Number(this.dataset.idx)][this.dataset.field] = this.value;
+            });
+            input.addEventListener('change', function() {
+                parsedRows[Number(this.dataset.idx)][this.dataset.field] = this.value;
+            });
+        });
+
+        previewBody.querySelectorAll('.remove-row-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                parsedRows.splice(Number(this.dataset.idx), 1);
+                renderPreviewTable();
+            });
+        });
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    }
+    function escapeAttr(s) {
+        return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    parseBtn.addEventListener('click', async () => {
+        const fd = new FormData();
+        if (rawTextArea.value.trim()) {
+            fd.append('raw_text', rawTextArea.value.trim());
+        }
+        if (selectedFile) {
+            fd.append('pdf_file', selectedFile);
+            fd.append('source_name', selectedFile.name);
+        }
+        parseBtn.disabled = true;
+        parseFeedback.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Parsing questions...';
+        commitAlert.classList.add('d-none');
+
+        try {
+            const res = await fetch(PARSE_URL, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': CSRF },
+                body: fd,
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                parseFeedback.innerHTML = `<span class="text-danger">${data.error}</span>`;
+                return;
+            }
+            parsedRows = data.questions || [];
+            if (!parsedRows.length) {
+                parseFeedback.innerHTML = '<span class="text-warning">No numbered multiple-choice questions were detected. Make sure questions are numbered (1., 2.) with options A., B., C., D.</span>';
+                previewCard.classList.add('d-none');
+                return;
+            }
+            parseFeedback.innerHTML = `<span class="text-success fw-bold">Parsed ${parsedRows.length} question(s)! Review below and click Save All.</span>`;
+            previewCard.classList.remove('d-none');
+            renderPreviewTable();
+            previewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+            parseFeedback.innerHTML = '<span class="text-danger">Failed to parse document. Please try again.</span>';
+        } finally {
+            parseBtn.disabled = false;
+        }
+    });
+
+    commitBtn.addEventListener('click', async () => {
+        if (!parsedRows.length) return;
+        commitBtn.disabled = true;
+        commitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...';
+        try {
+            const res = await fetch(COMMIT_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF,
+                },
+                body: JSON.stringify({
+                    exam_type_id: document.getElementById('pdfExamType').value,
+                    subject_id: document.getElementById('pdfSubject').value,
+                    year: document.getElementById('pdfYear').value,
+                    source_name: selectedFile ? selectedFile.name : 'Pasted Past Questions Text',
+                    source_type: selectedFile && selectedFile.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'manual',
+                    questions: parsedRows,
+                }),
+            });
+            const data = await res.json();
+            commitAlert.classList.remove('d-none', 'alert-success', 'alert-danger');
+            if (data.ok) {
+                commitAlert.classList.add('alert-success');
+                commitAlert.innerHTML = `<strong><i class="fa-solid fa-circle-check me-1"></i>Success!</strong> Imported <strong>${data.imported}</strong> new question(s), skipped <strong>${data.skipped_duplicates}</strong> duplicate(s), ${data.error_count} error(s). <a href="{% url 'question_bank' %}" class="alert-link ms-2">View in Past Questions Bank →</a>`;
+                parsedRows = [];
+                renderPreviewTable();
+            } else {
+                commitAlert.classList.add('alert-danger');
+                commitAlert.textContent = data.error || 'Import failed.';
+            }
+        } catch (e) {
+            commitAlert.classList.remove('d-none');
+            commitAlert.classList.add('alert-danger');
+            commitAlert.textContent = 'Network error while saving questions.';
+        } finally {
+            commitBtn.disabled = false;
+            commitBtn.innerHTML = '<i class="fa-solid fa-database me-1"></i> Save All to Question Bank';
+        }
+    });
+
+    // API provider toggle
+    const providerSel = document.getElementById('apiProviderSelect');
+    const customUrlGrp = document.getElementById('customUrlGroup');
+    if (providerSel) {
+        providerSel.addEventListener('change', function() {
+            customUrlGrp.classList.toggle('d-none', this.value !== 'custom_url');
+        });
+    }
+})();
+</script>
+{% endblock %}

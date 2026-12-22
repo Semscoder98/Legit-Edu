@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if selected_exam %}{{ selected_exam.name }} Practice{% else %}Multipurpose CBT Practice Center{% endif %} — LegitEdu Classroom{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/classroom.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'classroom/_subnav.html' %}
+
+<section class="page-header py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="cat-badge mb-2">{% if selected_exam %}{{ selected_exam.short_code }} Practice{% else %}Multipurpose CBT Center{% endif %}</span>
+                <h1 class="h2 mb-1">{% if selected_exam %}{{ selected_exam.name }} CBT Practice{% else %}Custom Online CBT Practice{% endif %}</h1>
+                <p class="mb-0">{% if selected_exam %}{{ selected_exam.tagline }}{% else %}Configure any combination of exam type, subjects, year, topic, and timing — for JAMB, WAEC, NECO, or Post-UTME.{% endif %}</p>
+            </div>
+            <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary btn-sm fw-bold">
+                <i class="fa-solid fa-graduation-cap me-1"></i> Full 4-Subject JAMB Simulator
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <form method="post" action="{% url 'start_cbt_session' %}" id="customCbtForm">
+            {% csrf_token %}
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <!-- Exam Category Selection -->
+                    <div class="cbt-card mb-4">
+                        <h4 class="mb-3">1. Select Examination Body</h4>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for et in exam_types %}
+                            <label class="preset-chip exam-chip {% if selected_exam and selected_exam.id == et.id %}active{% elif not selected_exam and forloop.first %}active{% endif %}">
+                                <input type="radio" name="exam_type" value="{{ et.slug }}" class="d-none"
+                                    {% if selected_exam and selected_exam.id == et.id %}checked{% elif not selected_exam and forloop.first %}checked{% endif %}>
+                                <i class="{{ et.icon }}"></i> {{ et.name }}
+                                <span class="badge bg-light text-dark ms-1">{{ et.question_count }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" name="exam_scope" value="all" id="allExamsScope" {% if not selected_exam %}checked{% endif %}>
+                            <label class="form-check-label small text-muted" for="allExamsScope">
+                                Pull questions across <strong>all exam bodies</strong> for the selected subject(s) (recommended for maximum practice pool)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Subject Picker -->
+                    <div class="cbt-card mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h4 class="mb-0">2. Select Subject(s)</h4>
+                                <small class="text-muted">Pick 1 to 4 subjects to practice in one session</small>
+                            </div>
+                            <div class="d-flex gap-1 flex-wrap" id="catFilterBar">
+                                <button type="button" class="btn btn-sm btn-outline-secondary active" data-cat="all">All</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-cat="science">Science</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-cat="commercial">Commercial</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-cat="arts">Arts</button>
+                            </div>
+                        </div>
+
+                        <div class="row g-2" id="cbtSubjectGrid">
+                            {% for subj in subjects %}
+                            <div class="col-sm-6 subject-col" data-cat="{{ subj.category }}">
+                                <label class="subject-tile cbt-subj-tile">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <input type="checkbox" class="form-check-input cbt-subj-cb mt-0" name="subjects" value="{{ subj.id }}"
+                                            {% if preselected_subject == subj.slug %}checked{% elif not preselected_subject and forloop.first %}checked{% endif %}>
+                                        <div class="subject-tile-icon"><i class="{{ subj.icon }}"></i></div>
+                                        <div class="text-truncate">
+                                            <span class="fw-semibold d-block text-truncate">{{ subj.name }}</span>
+                                            <small class="text-muted" style="font-size:11px;">{{ subj.get_category_display }}</small>
+                                        </div>
+                                    </div>
+                                    <span class="subject-count-pill {% if subj.total_question_count > 0 %}has-q{% endif %}">
+                                        {{ subj.total_question_count }} Qs
+                                    </span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Practice Mode -->
+                    <div class="cbt-card">
+                        <h4 class="mb-3">3. Select Test Mode</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="mode-choice-card active d-block" id="cbtPracticeCard">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <input type="radio" name="mode" value="practice" class="form-check-input mt-1" checked>
+                                        <div>
+                                            <strong class="d-block"><i class="fa-solid fa-book-open text-success me-1"></i> Study / Practice Mode</strong>
+                                            <p class="small text-muted mb-0 mt-1">Untimed learning mode. Check correct answers and read full step-by-step explanations after any question.</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="mode-choice-card d-block" id="cbtExamCard">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <input type="radio" name="mode" value="exam" class="form-check-input mt-1">
+                                        <div>
+                                            <strong class="d-block"><i class="fa-solid fa-stopwatch text-warning me-1"></i> Timed Exam Mode</strong>
+                                            <p class="small text-muted mb-0 mt-1">Strict countdown timer with instant grading, subject breakdown, and leaderboard ranking upon submission.</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Settings Panel -->
+                <div class="col-lg-4">
+                    <div class="cbt-card">
+                        <h5 class="mb-3 pb-2 border-bottom">4. Customize Filters &amp; Start</h5>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Your Name</label>
+                            <input type="text" name="candidate_name" class="form-control" placeholder="Candidate name" value="{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Questions Per Subject</label>
+                            <select name="questions_per_subject" class="form-select">
+                                <option value="5">5 Questions (Mini Drill)</option>
+                                <option value="10">10 Questions</option>
+                                <option value="20" selected>20 Questions</option>
+                                <option value="40">40 Questions (Full Paper)</option>
+                                <option value="60">60 Questions</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="cbtDurationGroup" style="display:none;">
+                            <label class="form-label small fw-bold">Time Limit</label>
+                            <select name="duration_minutes" class="form-select">
+                                <option value="15">15 Minutes</option>
+                                <option value="30">30 Minutes</option>
+                                <option value="45" selected>45 Minutes</option>
+                                <option value="60">60 Minutes</option>
+                                <option value="90">90 Minutes</option>
+                                <option value="120">120 Minutes</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Filter by Year</label>
+                            <select name="year" class="form-select">
+                                <option value="">All Years</option>
+                                {% for yr in years %}
+                                <option value="{{ yr }}">{{ yr }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Filter by Topic (Optional)</label>
+                            <select name="topic" class="form-select">
+                                <option value="">All Topics</option>
+                                {% for t in topics %}
+                                <option value="{{ t.id }}">{{ t.subject.code }} — {{ t.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <input type="hidden" name="include_related_exams" value="on">
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold mt-2">
+                            <i class="fa-solid fa-play me-2"></i> Launch CBT Practice
+                        </button>
+                        <div class="text-center mt-3">
+                            <a href="{% url 'question_bank' %}" class="small text-muted text-decoration-underline">Or browse questions directly in Study Bank</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    // Exam chip active state
+    document.querySelectorAll('.exam-chip input[type="radio"]').forEach(r => {
+        r.addEventListener('change', function() {
+            document.querySelectorAll('.exam-chip').forEach(c => c.classList.remove('active'));
+            this.closest('.exam-chip').classList.add('active');
+        });
+    });
+
+    // Subject checkboxes (max 4)
+    const cbs = Array.from(document.querySelectorAll('.cbt-subj-cb'));
+    function syncTiles() {
+        cbs.forEach(cb => cb.closest('.subject-tile').classList.toggle('selected', cb.checked));
+    }
+    cbs.forEach(cb => {
+        cb.addEventListener('change', function() {
+            if (cbs.filter(x => x.checked).length > 4) {
+                this.checked = false;
+                alert('You can select up to 4 subjects per CBT session.');
+            }
+            syncTiles();
+        });
+    });
+    syncTiles();
+
+    // Category filter buttons
+    document.querySelectorAll('#catFilterBar button').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#catFilterBar button').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const cat = this.dataset.cat;
+            document.querySelectorAll('.subject-col').forEach(col => {
+                col.style.display = (cat === 'all' || col.dataset.cat === cat || col.dataset.cat === 'compulsory') ? '' : 'none';
+            });
+        });
+    });
+
+    // Mode toggle
+    const durGroup = document.getElementById('cbtDurationGroup');
+    const examCard = document.getElementById('cbtExamCard');
+    const practiceCard = document.getElementById('cbtPracticeCard');
+    document.querySelectorAll('input[name="mode"]').forEach(r => {
+        r.addEventListener('change', function() {
+            const isExam = this.value === 'exam';
+            durGroup.style.display = isExam ? 'block' : 'none';
+            examCard.classList.toggle('active', isExam);
+            practiceCard.classList.toggle('active', !isExam);
+        });
+    });
+})();
+</script>
+{% endblock %}

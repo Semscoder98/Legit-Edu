@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'accounts',
     'blog',
     'scholarship',
+    'classroom',
 ]
 
 MIDDLEWARE = [

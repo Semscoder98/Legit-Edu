@@ -1,0 +1,650 @@
+/* ═══════════════════════════════════════════════════════════
+   LEGITEDU CLASSROOM & CBT PRACTICE — Dedicated Stylesheet
+   Cohesive with LegitEdu Brand: Deep Navy #000E35 + Gold #FCAF01
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+    --cbt-navy: #000E35;
+    --cbt-navy-deep: #00091f;
+    --cbt-navy-mid: #0a1f52;
+    --cbt-gold: #FCAF01;
+    --cbt-gold-soft: #fff6dc;
+    --cbt-green: #16a34a;
+    --cbt-green-soft: #dcfce7;
+    --cbt-red: #dc2626;
+    --cbt-red-soft: #fee2e2;
+    --cbt-amber: #d97706;
+    --cbt-amber-soft: #fef3c7;
+    --cbt-surface: #ffffff;
+    --cbt-bg: #f4f6fa;
+    --cbt-border: #e5e9f2;
+    --cbt-radius: 14px;
+    --cbt-shadow: 0 6px 24px rgba(0, 14, 53, 0.07);
+}
+
+/* ── Classroom Sub-Navigation Bar ── */
+.classroom-subnav {
+    background: #ffffff;
+    border-bottom: 1px solid var(--cbt-border);
+    box-shadow: 0 2px 10px rgba(0, 14, 53, 0.04);
+}
+.classroom-subnav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 0;
+    scrollbar-width: none;
+}
+.classroom-subnav-links::-webkit-scrollbar { display: none; }
+.csub-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--cbt-navy);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+.csub-link:hover {
+    background: var(--cbt-gold-soft);
+    color: var(--cbt-navy);
+}
+.csub-link.active {
+    background: var(--cbt-navy);
+    color: #ffffff !important;
+}
+.csub-link.active i {
+    color: var(--cbt-gold);
+}
+.csub-link.csub-upload {
+    margin-left: auto;
+    border-color: rgba(252, 175, 1, 0.55);
+    background: var(--cbt-gold-soft);
+}
+.csub-link.csub-upload.active {
+    background: var(--cbt-gold);
+    color: var(--cbt-navy) !important;
+}
+.csub-link.csub-upload.active i {
+    color: var(--cbt-navy);
+}
+
+/* ── Classroom Hero Banner ── */
+.classroom-hero {
+    background: linear-gradient(135deg, var(--cbt-navy-deep) 0%, var(--cbt-navy) 55%, var(--cbt-navy-mid) 100%);
+    color: #ffffff;
+    padding: 48px 0 54px;
+    position: relative;
+    overflow: hidden;
+}
+.classroom-hero::after {
+    content: '';
+    position: absolute;
+    right: -120px;
+    top: -120px;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(252, 175, 1, 0.16) 0%, rgba(252, 175, 1, 0) 70%);
+    pointer-events: none;
+}
+.classroom-hero h1 {
+    color: #ffffff;
+    font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+    margin-bottom: 12px;
+}
+.classroom-hero h1 span { color: var(--cbt-gold); }
+.classroom-hero-lead {
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 15.5px;
+    max-width: 620px;
+}
+.hero-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(252, 175, 1, 0.16);
+    border: 1px solid rgba(252, 175, 1, 0.4);
+    color: var(--cbt-gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+}
+.hero-stat-box {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 16px 18px;
+    text-align: center;
+    backdrop-filter: blur(6px);
+}
+.hero-stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--cbt-gold);
+    line-height: 1.1;
+}
+.hero-stat-label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.78);
+    margin-top: 4px;
+}
+
+/* ── Generic Classroom Cards ── */
+.cbt-card {
+    background: var(--cbt-surface);
+    border: 1px solid var(--cbt-border);
+    border-radius: var(--cbt-radius);
+    box-shadow: var(--cbt-shadow);
+    padding: 24px;
+}
+.exam-portal-card {
+    background: var(--cbt-surface);
+    border: 1px solid var(--cbt-border);
+    border-radius: var(--cbt-radius);
+    box-shadow: var(--cbt-shadow);
+    padding: 24px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    position: relative;
+    overflow: hidden;
+}
+.exam-portal-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--card-accent, var(--cbt-gold));
+}
+.exam-portal-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 34px rgba(0, 14, 53, 0.12);
+    border-color: rgba(252, 175, 1, 0.55);
+}
+.exam-icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: var(--cbt-navy);
+    color: var(--cbt-gold);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+/* ── Subject Tiles ── */
+.subject-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #ffffff;
+    border: 1.5px solid var(--cbt-border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+}
+.subject-tile:hover {
+    border-color: var(--cbt-gold);
+    background: #fffdf6;
+}
+.subject-tile.selected {
+    border-color: var(--cbt-navy);
+    background: #f0f4ff;
+    box-shadow: 0 0 0 2px rgba(0, 14, 53, 0.08);
+}
+.subject-tile.compulsory {
+    border-color: var(--cbt-gold);
+    background: var(--cbt-gold-soft);
+    cursor: default;
+}
+.subject-tile-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: rgba(0, 14, 53, 0.07);
+    color: var(--cbt-navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+.subject-tile.selected .subject-tile-icon {
+    background: var(--cbt-navy);
+    color: var(--cbt-gold);
+}
+.subject-count-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: var(--cbt-navy);
+    white-space: nowrap;
+}
+.subject-count-pill.has-q {
+    background: var(--cbt-green-soft);
+    color: #15803d;
+}
+
+/* ── Mode Selector Cards ── */
+.mode-choice-card {
+    border: 2px solid var(--cbt-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fff;
+    height: 100%;
+}
+.mode-choice-card:hover { border-color: var(--cbt-gold); }
+.mode-choice-card.active {
+    border-color: var(--cbt-navy);
+    background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
+    box-shadow: 0 4px 16px rgba(0, 14, 53, 0.08);
+}
+
+/* ── Preset Chips ── */
+.preset-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1.5px solid var(--cbt-border);
+    color: var(--cbt-navy);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.preset-chip:hover, .preset-chip.active {
+    background: var(--cbt-navy);
+    border-color: var(--cbt-navy);
+    color: var(--cbt-gold);
+}
+
+/* ══════════════════════════════════════
+   LIVE CBT EXAM INTERFACE
+   ══════════════════════════════════════ */
+.cbt-exam-shell {
+    background: var(--cbt-bg);
+    min-height: calc(100vh - 120px);
+    padding: 20px 0 48px;
+}
+.cbt-topbar {
+    background: var(--cbt-navy);
+    color: #ffffff;
+    border-radius: var(--cbt-radius);
+    padding: 14px 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 26px rgba(0, 14, 53, 0.18);
+}
+.cbt-timer-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(252, 175, 1, 0.45);
+    color: var(--cbt-gold);
+    padding: 7px 15px;
+    border-radius: 10px;
+    font-family: 'Inter', monospace;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+.cbt-timer-box.timer-danger {
+    background: rgba(220, 38, 38, 0.25);
+    border-color: #ef4444;
+    color: #fecaca;
+    animation: cbtPulse 1s infinite;
+}
+@keyframes cbtPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+}
+
+.cbt-subject-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+.cbt-subj-tab {
+    background: #ffffff;
+    border: 1.5px solid var(--cbt-border);
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--cbt-navy);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.18s ease;
+}
+.cbt-subj-tab:hover { border-color: var(--cbt-gold); }
+.cbt-subj-tab.active {
+    background: var(--cbt-navy);
+    border-color: var(--cbt-navy);
+    color: #ffffff;
+}
+.cbt-subj-tab .tab-progress {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(0, 14, 53, 0.08);
+    color: var(--cbt-navy);
+}
+.cbt-subj-tab.active .tab-progress {
+    background: var(--cbt-gold);
+    color: var(--cbt-navy);
+}
+
+.cbt-question-stage {
+    background: #ffffff;
+    border: 1px solid var(--cbt-border);
+    border-radius: var(--cbt-radius);
+    box-shadow: var(--cbt-shadow);
+    padding: 26px 28px;
+}
+.cbt-passage-box {
+    background: #f8fafc;
+    border-left: 4px solid var(--cbt-navy);
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: #334155;
+}
+.cbt-question-text {
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.68;
+    margin-bottom: 20px;
+}
+.cbt-question-image {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 10px;
+    border: 1px solid var(--cbt-border);
+    margin-bottom: 18px;
+}
+
+.cbt-option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    background: #ffffff;
+    border: 1.5px solid #dce2ec;
+    border-radius: 11px;
+    padding: 13px 16px;
+    margin-bottom: 11px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-size: 15px;
+    color: #1e293b;
+}
+.cbt-option-btn:hover {
+    border-color: var(--cbt-navy);
+    background: #f8faff;
+}
+.cbt-option-letter {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: 8px;
+    background: #eef2f7;
+    color: var(--cbt-navy);
+    font-weight: 800;
+    font-size: 13.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.16s ease;
+}
+.cbt-option-btn.selected {
+    border-color: var(--cbt-navy);
+    background: #eef4ff;
+    box-shadow: 0 2px 10px rgba(0, 14, 53, 0.08);
+}
+.cbt-option-btn.selected .cbt-option-letter {
+    background: var(--cbt-navy);
+    color: var(--cbt-gold);
+}
+.cbt-option-btn.correct {
+    border-color: var(--cbt-green) !important;
+    background: var(--cbt-green-soft) !important;
+}
+.cbt-option-btn.correct .cbt-option-letter {
+    background: var(--cbt-green) !important;
+    color: #ffffff !important;
+}
+.cbt-option-btn.wrong {
+    border-color: var(--cbt-red) !important;
+    background: var(--cbt-red-soft) !important;
+}
+.cbt-option-btn.wrong .cbt-option-letter {
+    background: var(--cbt-red) !important;
+    color: #ffffff !important;
+}
+
+.cbt-explanation-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-left: 4px solid var(--cbt-green);
+    border-radius: 10px;
+    padding: 15px 18px;
+    margin-top: 16px;
+    font-size: 14px;
+    color: #14532d;
+}
+
+/* ── Question Navigator Palette ── */
+.cbt-palette-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 7px;
+    max-height: 330px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.cbt-q-num {
+    height: 38px;
+    border-radius: 8px;
+    border: 1.5px solid #d7deea;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.14s ease;
+}
+.cbt-q-num:hover { border-color: var(--cbt-navy); }
+.cbt-q-num.answered {
+    background: var(--cbt-navy);
+    border-color: var(--cbt-navy);
+    color: #ffffff;
+}
+.cbt-q-num.flagged {
+    background: var(--cbt-amber-soft);
+    border-color: var(--cbt-amber);
+    color: #92400e;
+}
+.cbt-q-num.answered.flagged {
+    background: var(--cbt-navy);
+    color: var(--cbt-gold);
+    border-color: var(--cbt-gold);
+}
+.cbt-q-num.current {
+    box-shadow: 0 0 0 3px rgba(252, 175, 1, 0.65);
+    border-color: var(--cbt-gold);
+    transform: scale(1.04);
+}
+.palette-legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* ── Built-in CBT Calculator ── */
+.cbt-calc-screen {
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: 'Inter', monospace;
+    font-size: 1.65rem;
+    font-weight: 700;
+    text-align: right;
+    padding: 14px 16px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    min-height: 62px;
+    overflow-x: auto;
+}
+.cbt-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.cbt-calc-btn {
+    border: 1px solid var(--cbt-border);
+    background: #f8fafc;
+    color: var(--cbt-navy);
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.12s;
+}
+.cbt-calc-btn:hover { background: #e2e8f0; }
+.cbt-calc-btn.op { background: var(--cbt-gold-soft); color: var(--cbt-navy); border-color: rgba(252,175,1,.45); }
+.cbt-calc-btn.eq { background: var(--cbt-navy); color: var(--cbt-gold); border-color: var(--cbt-navy); }
+.cbt-calc-btn.clr { background: var(--cbt-red-soft); color: var(--cbt-red); border-color: #fecaca; }
+
+/* ── Score Ring on Result Page ── */
+.score-ring-wrap {
+    width: 164px;
+    height: 164px;
+    border-radius: 50%;
+    background: conic-gradient(var(--cbt-gold) calc(var(--pct, 0) * 1%), rgba(255,255,255,0.14) 0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    padding: 11px;
+}
+.score-ring-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--cbt-navy);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+}
+.score-ring-main {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--cbt-gold);
+    line-height: 1;
+}
+.score-ring-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.78);
+    margin-top: 4px;
+}
+
+/* ── Upload Dropzone & Preview Table ── */
+.pdf-dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 34px 24px;
+    text-align: center;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.pdf-dropzone:hover, .pdf-dropzone.dragover {
+    border-color: var(--cbt-gold);
+    background: var(--cbt-gold-soft);
+}
+.preview-edit-table td {
+    vertical-align: top;
+    font-size: 13px;
+}
+.preview-edit-table textarea, .preview-edit-table input, .preview-edit-table select {
+    font-size: 12.5px;
+}
+
+/* ── Keyboard Shortcut Keys ── */
+.kbd-key {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cbt-navy);
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    font-family: monospace;
+}
+
+/* ── Past Question Bank Cards ── */
+.qb-option-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: #f8fafc;
+    border: 1px solid transparent;
+    font-size: 14px;
+}
+.qb-option-item.is-answer-revealed {
+    background: var(--cbt-green-soft);
+    border-color: #86efac;
+    color: #14532d;
+    font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    .cbt-question-stage { padding: 18px 16px; }
+    .cbt-topbar { padding: 12px 14px; }
+    .cbt-timer-box { font-size: 0.95rem; padding: 6px 11px; }
+}
