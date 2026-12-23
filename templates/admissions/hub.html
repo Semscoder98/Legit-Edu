@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admissions Hub — Post-UTME Calculators, Course Requirements &amp; Grading | LegitEdu{% endblock %}
+{% block meta_desc %}Calculate institution-specific Nigerian Post-UTME aggregate scores, audit IBASS course eligibility, discover matching degree programmes, and compute 5.0/4.0 CGPA.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'admissions/_subnav.html' %}
+
+<div class="adm-page">
+    <!-- Institutional Hero -->
+    <section class="adm-hero">
+        <div class="container">
+            <div class="row align-items-end g-4">
+                <div class="col-lg-7">
+                    <div class="adm-eyebrow">
+                        <i class="fa-solid fa-landmark"></i> LegitEdu Academic Advisory Suite
+                    </div>
+                    <h1>Nigerian Admissions, Screening &amp; Course Eligibility Desk</h1>
+                    <p class="adm-hero-lead">
+                        An authoritative suite built for prospective undergraduates and parents. Compute institution-by-institution Post-UTME aggregates, verify JAMB IBASS subject combinations and O'Level prerequisites, explore matched degree programmes, and evaluate university grading systems.
+                    </p>
+                </div>
+                <div class="col-lg-5 text-lg-end">
+                    <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                        <a href="{% url 'aggregate_calculator' %}" class="btn btn-adm-gold">
+                            Calculate Screening Score <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                        <a href="{% url 'eligibility_checker' %}" class="btn btn-outline-light fw-semibold" style="font-size:14px; padding:10px 18px;">
+                            Verify Eligibility
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="adm-kpi-strip">
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ stats.institutions }}<span>+</span></div>
+                    <div class="adm-kpi-label">Nigerian Institutions Modeled</div>
+                </div>
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ stats.courses }}</div>
+                    <div class="adm-kpi-label">Accredited Degree Programmes</div>
+                </div>
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ stats.offerings }}<span>+</span></div>
+                    <div class="adm-kpi-label">Departmental Cut-Off Benchmarks</div>
+                </div>
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">5.0 / 4.0</div>
+                    <div class="adm-kpi-label">NUC &amp; NBTE Grading Scales</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Advisory Tools -->
+    <section class="py-5">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div>
+                    <div class="adm-section-eyebrow">Advisory Instruments</div>
+                    <h2 class="adm-section-heading">Four Tools for Confident Admission Decisions</h2>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6 col-xl-3">
+                    <a href="{% url 'aggregate_calculator' %}" class="adm-tool-card text-decoration-none">
+                        <div class="adm-tool-icon"><i class="fa-solid fa-calculator"></i></div>
+                        <h3>Post-UTME Aggregate Calculator</h3>
+                        <p>Compute your exact screening score institution by institution — covering LASU, UNILAG, LASUSTECH, OAU, UI, UNN, UNILORIN, UNIBEN, FUTA, and more with merit cut-off benchmarks.</p>
+                        <span class="adm-tool-link">Open Calculator <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <a href="{% url 'eligibility_checker' %}" class="adm-tool-card text-decoration-none">
+                        <div class="adm-tool-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                        <h3>IBASS Eligibility &amp; Requirements</h3>
+                        <p>Audit your 4 UTME subjects, WAEC/NECO credits, sitting count, and Direct Entry credentials against official JAMB brochure standards and school-specific stipulations.</p>
+                        <span class="adm-tool-link">Check Eligibility <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <a href="{% url 'course_advisor' %}" class="adm-tool-card text-decoration-none">
+                        <div class="adm-tool-icon"><i class="fa-solid fa-compass"></i></div>
+                        <h3>Smart Course &amp; School Advisor</h3>
+                        <p>Enter your UTME score, subject combination, O'Level credits, and career interests to discover every accredited programme and university where you qualify.</p>
+                        <span class="adm-tool-link">Launch Advisor <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <a href="{% url 'grading_systems' %}" class="adm-tool-card text-decoration-none">
+                        <div class="adm-tool-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                        <h3>Grading Systems &amp; CGPA</h3>
+                        <p>Interactive 5.0 University and 4.0 Polytechnic CGPA calculators, WAEC/NECO credit breakdowns, and a complete matrix comparing institutional O'Level screening weights.</p>
+                        <span class="adm-tool-link">Explore Grading <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Institution-by-Institution Screening Calculators -->
+    <section class="pb-5">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div>
+                    <div class="adm-section-eyebrow">Institution Directory</div>
+                    <h2 class="adm-section-heading">Institution-by-Institution Screening Calculators</h2>
+                </div>
+                <a href="{% url 'aggregate_calculator' %}" class="btn btn-adm-secondary btn-sm">
+                    View All {{ stats.institutions }} Institutions <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            <div class="row g-3">
+                {% for inst in featured_institutions %}
+                <div class="col-md-6 col-xl-3">
+                    <div class="adm-inst-card">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <span class="adm-inst-monogram">{{ inst.short_name }}</span>
+                            <span class="adm-badge adm-badge--slate">{{ inst.get_institution_type_display }}</span>
+                        </div>
+                        <h6 class="fw-bold mb-1" style="font-family:'Inter', sans-serif; color: var(--adm-navy); font-size: 14.5px;">{{ inst.name }}</h6>
+                        <p class="small text-muted mb-3">{{ inst.city }} &bull; Min UTME <strong class="adm-num text-dark">{{ inst.jamb_cutoff_general }}</strong></p>
+                        <div class="small p-2 rounded mb-3" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border); font-size: 12px; color: var(--adm-body);">
+                            {{ inst.formula_summary }}
+                        </div>
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small text-muted adm-num">{{ inst.course_count }} programmes</span>
+                            <a href="{% url 'institution_calculator' inst.slug %}" class="small fw-semibold" style="color: var(--adm-navy);">
+                                Calculate <i class="fa-solid fa-arrow-right ms-1" style="font-size:11px;"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Popular Course Requirements Directory -->
+    <section class="pb-5">
+        <div class="container">
+            <div class="adm-card">
+                <div class="adm-card-header">
+                    <div>
+                        <div class="adm-section-eyebrow">JAMB IBASS Brochure Reference</div>
+                        <h2 class="adm-card-title">Frequently Checked Programmes &amp; Requirements</h2>
+                    </div>
+                    <a href="{% url 'eligibility_checker' %}?mode=brochure" class="btn btn-adm-secondary btn-sm">
+                        Browse All {{ stats.courses }} Programmes
+                    </a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="adm-table">
+                        <thead>
+                            <tr>
+                                <th>Programme</th>
+                                <th>Faculty</th>
+                                <th>UTME Subject Combination</th>
+                                <th>Typical UTME</th>
+                                <th>Demand</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for course in popular_courses %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'course_detail' course.slug %}" class="fw-semibold" style="color: var(--adm-navy);">{{ course.name }}</a>
+                                    <div class="small text-muted">{{ course.degree_awarded }} &bull; {{ course.duration_years }} years</div>
+                                </td>
+                                <td class="small">{{ course.faculty.name }}</td>
+                                <td class="small" style="max-width: 300px;">{{ course.utme_combination_note }}</td>
+                                <td class="adm-num fw-semibold">{{ course.typical_jamb_cutoff }}+</td>
+                                <td>
+                                    {% if course.competitiveness == 'very_high' %}
+                                        <span class="adm-badge adm-badge--crimson">Very Competitive</span>
+                                    {% elif course.competitiveness == 'high' %}
+                                        <span class="adm-badge adm-badge--amber">Competitive</span>
+                                    {% else %}
+                                        <span class="adm-badge adm-badge--emerald">Moderate</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'course_detail' course.slug %}" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size: 12px;">Requirements</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

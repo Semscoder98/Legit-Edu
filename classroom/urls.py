@@ -25,11 +25,4 @@ urlpatterns = [
 
     # Analytics & Leaderboard
     path('analytics/', views.classroom_analytics, name='classroom_analytics'),
-
-    # Question Upload, PDF Parser, Templates & External API Sync
-    path('upload/', views.question_upload_portal, name='question_upload_portal'),
-    path('upload/template/csv/', views.download_csv_template, name='download_csv_template'),
-    path('upload/template/json/', views.download_json_template, name='download_json_template'),
-    path('upload/parse-pdf/', views.parse_pdf_upload, name='parse_pdf_upload'),
-    path('upload/commit/', views.commit_parsed_questions, name='commit_parsed_questions'),
 ]

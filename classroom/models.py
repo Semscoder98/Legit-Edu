@@ -158,13 +158,19 @@ class Question(models.Model):
     passage = models.TextField(blank=True, help_text='Optional shared passage or instruction context')
     question_text = models.TextField()
     question_image = models.ImageField(upload_to='classroom/questions/', blank=True, null=True)
-    option_a = models.TextField()
-    option_b = models.TextField()
-    option_c = models.TextField()
-    option_d = models.TextField()
+    option_a = models.TextField(blank=True, default='')
+    option_a_image = models.ImageField(upload_to='classroom/options/', blank=True, null=True)
+    option_b = models.TextField(blank=True, default='')
+    option_b_image = models.ImageField(upload_to='classroom/options/', blank=True, null=True)
+    option_c = models.TextField(blank=True, default='')
+    option_c_image = models.ImageField(upload_to='classroom/options/', blank=True, null=True)
+    option_d = models.TextField(blank=True, default='')
+    option_d_image = models.ImageField(upload_to='classroom/options/', blank=True, null=True)
     option_e = models.TextField(blank=True, default='')
+    option_e_image = models.ImageField(upload_to='classroom/options/', blank=True, null=True)
     correct_option = models.CharField(max_length=1, choices=OPTION_CHOICES)
     explanation = models.TextField(blank=True, help_text='Step-by-step worked solution or explanation')
+    explanation_image = models.ImageField(upload_to='classroom/explanations/', blank=True, null=True)
     difficulty = models.CharField(max_length=12, choices=DIFFICULTY_CHOICES, default='medium')
     source_reference = models.CharField(max_length=255, blank=True, help_text='e.g. JAMB UTME 2022, Uploaded PDF, ALOC API')
     content_hash = models.CharField(max_length=64, db_index=True, blank=True, editable=False)
@@ -187,9 +193,28 @@ class Question(models.Model):
         return f'[{self.exam_type.short_code} {self.subject.code}{yr}] {self.question_text[:70]}'
 
     def clean(self):
-        validate_question_image(self.question_image)
-        if self.correct_option == 'E' and not self.option_e.strip():
-            raise ValidationError('Correct option is E, so Option E cannot be blank.')
+        for img_field in (
+            self.question_image,
+            self.option_a_image,
+            self.option_b_image,
+            self.option_c_image,
+            self.option_d_image,
+            self.option_e_image,
+            self.explanation_image,
+        ):
+            validate_question_image(img_field)
+
+        for letter, text, img in (
+            ('A', self.option_a, self.option_a_image),
+            ('B', self.option_b, self.option_b_image),
+            ('C', self.option_c, self.option_c_image),
+            ('D', self.option_d, self.option_d_image),
+        ):
+            if not ((text or '').strip() or img):
+                raise ValidationError(f'Option {letter} must have text or a diagram image.')
+
+        if self.correct_option == 'E' and not ((self.option_e or '').strip() or self.option_e_image):
+            raise ValidationError('Correct option is E, so Option E must have text or a diagram image.')
 
     def save(self, *args, **kwargs):
         self.correct_option = (self.correct_option or 'A').strip().upper()[:1]
@@ -197,16 +222,35 @@ class Question(models.Model):
             self.content_hash = compute_question_hash(self.exam_type_id, self.subject_id, self.question_text)
         super().save(*args, **kwargs)
 
-    def get_options_list(self):
+    @property
+    def has_diagram(self):
+        return bool(
+            self.question_image
+            or self.option_a_image
+            or self.option_b_image
+            or self.option_c_image
+            or self.option_d_image
+            or self.option_e_image
+            or self.explanation_image
+        )
+
+    def get_options_detailed(self):
         opts = [
-            ('A', self.option_a),
-            ('B', self.option_b),
-            ('C', self.option_c),
-            ('D', self.option_d),
+            {'letter': 'A', 'text': self.option_a, 'image': self.option_a_image.url if self.option_a_image else ''},
+            {'letter': 'B', 'text': self.option_b, 'image': self.option_b_image.url if self.option_b_image else ''},
+            {'letter': 'C', 'text': self.option_c, 'image': self.option_c_image.url if self.option_c_image else ''},
+            {'letter': 'D', 'text': self.option_d, 'image': self.option_d_image.url if self.option_d_image else ''},
         ]
-        if self.option_e and self.option_e.strip():
-            opts.append(('E', self.option_e))
+        if (self.option_e and self.option_e.strip()) or self.option_e_image:
+            opts.append({
+                'letter': 'E',
+                'text': self.option_e,
+                'image': self.option_e_image.url if self.option_e_image else '',
+            })
         return opts
+
+    def get_options_list(self):
+        return [(o['letter'], o['text']) for o in self.get_options_detailed()]
 
     def get_option_text(self, letter):
         mapping = {

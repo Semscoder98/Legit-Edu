@@ -387,10 +387,39 @@
 }
 .cbt-question-image {
     max-width: 100%;
-    max-height: 320px;
+    max-height: 340px;
     border-radius: 10px;
     border: 1px solid var(--cbt-border);
+    background: #ffffff;
+    padding: 6px;
     margin-bottom: 18px;
+    display: block;
+}
+.cbt-option-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.cbt-option-image {
+    max-width: 100%;
+    max-height: 170px;
+    width: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid var(--cbt-border);
+    background: #ffffff;
+    padding: 4px;
+    align-self: flex-start;
+}
+.cbt-explanation-image {
+    max-width: 100%;
+    max-height: 280px;
+    border-radius: 8px;
+    border: 1px solid #bbf7d0;
+    background: #ffffff;
+    padding: 5px;
+    display: block;
 }
 
 .cbt-option-btn {

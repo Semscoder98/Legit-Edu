@@ -766,7 +766,7 @@ class Command(BaseCommand):
                 VERIFIED_STARTER_QUESTIONS,
                 source_type='seed',
                 source_name='Verified Starter Nigerian Past Questions Pack',
-                notes='Initial verified past questions across JAMB, WAEC, NECO & Post-UTME. Upload full PDF/CSV/JSON packs via /classroom/upload/.',
+                notes='Initial verified past questions across JAMB, WAEC, NECO & Post-UTME. Upload full PDF/CSV/JSON packs via /admin/classroom/upload/.',
             )
             self.stdout.write(
                 self.style.SUCCESS(

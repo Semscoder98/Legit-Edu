@@ -1,0 +1,380 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Smart Course &amp; Institution Advisor | LegitEdu{% endblock %}
+{% block meta_desc %}Match your JAMB UTME score, subject combination, WAEC/NECO O-Level credits, and career interests with eligible Nigerian university courses.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'admissions/_subnav.html' %}
+
+<div class="adm-page">
+    <section class="adm-hero adm-hero--compact">
+        <div class="container">
+            <div class="adm-eyebrow">
+                <i class="fa-solid fa-compass"></i> Personalized Academic Matching
+            </div>
+            <h1>Course &amp; Institution Advisor</h1>
+            <p class="adm-hero-lead">
+                Enter your UTME score, choose your 4 UTME subjects and O'Level credits, and optionally select career interests. Click <strong>Find Matching Programmes</strong> to see every accredited degree and institution where you qualify.
+            </p>
+        </div>
+    </section>
+
+    <section class="py-4 py-lg-5">
+        <div class="container">
+            <div class="row g-4">
+                <!-- Left Column: Student Profile Builder -->
+                <div class="col-lg-5">
+                    <div class="adm-card">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Candidate Profile</div>
+                                <h2 class="adm-card-title">Enter Your Academic Credentials</h2>
+                            </div>
+                            <button type="button" id="resetAdvBtn" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size:12px;">
+                                Clear
+                            </button>
+                        </div>
+
+                        <div id="advValidationAlert" class="d-none small p-2 px-3 rounded mb-3" style="background: var(--adm-crimson-bg); border: 1px solid var(--adm-crimson-border); color: var(--adm-crimson-text);"></div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label for="advJamb" class="adm-label">JAMB UTME Score</label>
+                                <input type="number" id="advJamb" class="adm-input adm-num fw-semibold" min="100" max="400" value="" placeholder="e.g. 240">
+                            </div>
+                            <div class="col-6">
+                                <label for="advInstType" class="adm-label">Institution Preference</label>
+                                <select id="advInstType" class="adm-select">
+                                    <option value="all">All Institutions</option>
+                                    {% for val, lbl in institution_types %}
+                                    <option value="{{ val }}">{{ lbl }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="adm-label">O'Level Sittings</label>
+                                <div class="adm-segmented">
+                                    <button type="button" class="adm-segmented-btn active" data-adv-sittings="1">One Sitting</button>
+                                    <button type="button" class="adm-segmented-btn" data-adv-sittings="2">Two Sittings</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UTME Subjects -->
+                        <div class="mb-4 pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="adm-label mb-0">Select Your 3 Additional UTME Subjects</label>
+                                <span class="adm-badge adm-badge--navy adm-num" id="advUtmeBadge">1 / 4</span>
+                            </div>
+                            <div class="adm-chip-grid" id="advUtmeGrid">
+                                <span class="adm-chip locked" data-adv-utme="English Language">
+                                    <i class="fa-solid fa-lock" style="font-size:10px;"></i> Use of English
+                                </span>
+                                {% for s in utme_subjects %}
+                                {% if s != 'English Language' %}
+                                <button type="button" class="adm-chip" data-adv-utme="{{ s }}">{{ s }}</button>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- O'Level Credits -->
+                        <div class="mb-4 pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="adm-label mb-0">Select Your O'Level Credit Subjects (A1–C6)</label>
+                                <span class="adm-badge adm-badge--slate adm-num" id="advOlBadge">0 selected</span>
+                            </div>
+                            <div class="adm-chip-grid" id="advOlGrid">
+                                {% for s in standard_subjects %}
+                                <button type="button" class="adm-chip" data-adv-ol="{{ s }}">{{ s }}</button>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Career Interests -->
+                        <div class="mb-4 pt-3 border-top">
+                            <label class="adm-label">Career &amp; Study Interests <span class="text-muted fw-normal">(Optional)</span></label>
+                            <div class="adm-chip-grid" id="advInterestGrid">
+                                {% for item in interest_clusters %}
+                                <button type="button" class="adm-chip" data-adv-interest="{{ item.slug }}">
+                                    <i class="{{ item.icon }}" style="font-size:11px;"></i> {{ item.label }}
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <button type="button" id="runAdvisorBtn" class="btn btn-adm-primary w-100 py-2">
+                            Find Matching Programmes &amp; Institutions
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Ranked Advisory Results -->
+                <div class="col-lg-7">
+                    <div id="advisorEmptyState" class="adm-card text-center py-5 px-4">
+                        <div class="adm-tool-icon mx-auto mb-3"><i class="fa-solid fa-compass"></i></div>
+                        <h3 class="adm-card-title mb-2">Complete Your Academic Profile</h3>
+                        <p class="small text-muted mx-auto mb-3" style="max-width: 460px;">
+                            Enter your JAMB UTME score, choose your 3 additional UTME subjects, select the O'Level subjects where you earned a credit pass (A1–C6), and click <strong>Find Matching Programmes &amp; Institutions</strong>.
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <span class="adm-badge adm-badge--slate">1. Enter UTME Score</span>
+                            <span class="adm-badge adm-badge--slate">2. Choose 4 UTME Subjects</span>
+                            <span class="adm-badge adm-badge--slate">3. Select 5+ O'Level Credits</span>
+                        </div>
+                    </div>
+
+                    <div id="advisorResultsArea" class="d-none">
+                        <div id="advisorSummaryStrip" class="adm-card mb-4 py-3 px-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="adm-section-eyebrow mb-0">Advisory Output</div>
+                                    <div class="fw-bold text-dark" id="advisorHeadline"></div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <span class="adm-badge adm-badge--emerald adm-num" id="qualifiedCountBadge">0 Qualified</span>
+                                    <span class="adm-badge adm-badge--amber adm-num" id="closeCountBadge">0 Close</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="qualifiedResultsContainer"></div>
+
+                        <div id="closeResultsWrap" class="mt-4 d-none">
+                            <div class="mb-3">
+                                <div class="adm-section-eyebrow">Alternative Pathways</div>
+                                <h3 class="adm-card-title">Close Matches (Minor Subject or Score Gap)</h3>
+                            </div>
+                            <div id="closeResultsContainer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    let sittings = 1;
+    let selectedUtme = ['English Language'];
+    let selectedOl = [];
+    let selectedInterests = [];
+
+    const validationAlert = document.getElementById('advValidationAlert');
+    function showAdvError(msg) {
+        if (!msg) {
+            validationAlert.classList.add('d-none');
+            validationAlert.textContent = '';
+            return;
+        }
+        validationAlert.textContent = msg;
+        validationAlert.classList.remove('d-none');
+    }
+
+    function syncChips() {
+        document.querySelectorAll('#advUtmeGrid button[data-adv-utme]').forEach(b => {
+            b.classList.toggle('selected', selectedUtme.includes(b.dataset.advUtme));
+        });
+        document.getElementById('advUtmeBadge').textContent = `${selectedUtme.length} / 4`;
+
+        document.querySelectorAll('#advOlGrid button[data-adv-ol]').forEach(b => {
+            b.classList.toggle('selected', selectedOl.includes(b.dataset.advOl));
+        });
+        const olBadge = document.getElementById('advOlBadge');
+        olBadge.textContent = `${selectedOl.length} selected`;
+        olBadge.className = `adm-badge ${selectedOl.length >= 5 ? 'adm-badge--emerald' : 'adm-badge--slate'} adm-num`;
+
+        document.querySelectorAll('#advInterestGrid button[data-adv-interest]').forEach(b => {
+            b.classList.toggle('selected', selectedInterests.includes(b.dataset.advInterest));
+        });
+    }
+
+    document.querySelectorAll('#advUtmeGrid button[data-adv-utme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.dataset.advUtme;
+            if (selectedUtme.includes(val)) {
+                selectedUtme = selectedUtme.filter(s => s !== val);
+            } else {
+                if (selectedUtme.length >= 4) selectedUtme.splice(1, 1);
+                selectedUtme.push(val);
+            }
+            syncChips();
+        });
+    });
+
+    document.querySelectorAll('#advOlGrid button[data-adv-ol]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.dataset.advOl;
+            if (selectedOl.includes(val)) {
+                selectedOl = selectedOl.filter(s => s !== val);
+            } else {
+                selectedOl.push(val);
+            }
+            syncChips();
+        });
+    });
+
+    document.querySelectorAll('#advInterestGrid button[data-adv-interest]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.dataset.advInterest;
+            if (selectedInterests.includes(val)) {
+                selectedInterests = selectedInterests.filter(s => s !== val);
+            } else {
+                selectedInterests.push(val);
+            }
+            syncChips();
+        });
+    });
+
+    document.querySelectorAll('[data-adv-sittings]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            sittings = parseInt(btn.dataset.advSittings, 10);
+            document.querySelectorAll('[data-adv-sittings]').forEach(b => b.classList.toggle('active', b === btn));
+        });
+    });
+
+    document.getElementById('resetAdvBtn').addEventListener('click', () => {
+        document.getElementById('advJamb').value = '';
+        document.getElementById('advInstType').value = 'all';
+        sittings = 1;
+        document.querySelectorAll('[data-adv-sittings]').forEach(b => b.classList.toggle('active', b.dataset.advSittings === '1'));
+        selectedUtme = ['English Language'];
+        selectedOl = [];
+        selectedInterests = [];
+        syncChips();
+        showAdvError('');
+        document.getElementById('advisorEmptyState').classList.remove('d-none');
+        document.getElementById('advisorResultsArea').classList.add('d-none');
+    });
+
+    function renderCourseCard(item, isQualified) {
+        const instTags = (item.eligible_institutions || []).map(inst => `
+            <a href="/admissions/calculator/${inst.slug}/?course=${item.slug}"
+               class="adm-badge adm-badge--navy text-decoration-none"
+               title="Calculate aggregate for ${inst.name}">
+                ${inst.short_name} ${inst.merit_cutoff ? `(${inst.merit_cutoff.toFixed(0)}%)` : ''}
+            </a>
+        `).join('');
+
+        const gapsHtml = (!isQualified && item.gaps && item.gaps.length)
+            ? `<div class="mt-2 p-2 px-3 rounded small" style="background: var(--adm-amber-bg); border: 1px solid var(--adm-amber-border); color: var(--adm-amber-text);">
+                <strong>Gap to resolve:</strong> ${item.gaps.join(' • ')}
+               </div>`
+            : '';
+
+        return `
+            <div class="adm-card mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <div class="adm-section-eyebrow mb-0">${item.faculty} &bull; ${item.degree} &bull; ${item.duration} yrs</div>
+                        <h4 class="mb-0" style="font-size: 1.15rem;">
+                            <a href="/admissions/courses/${item.slug}/" style="color: var(--adm-navy);">${item.name}</a>
+                        </h4>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="adm-badge ${isQualified ? 'adm-badge--emerald' : 'adm-badge--amber'} adm-num">
+                            ${item.match_score}% Match
+                        </span>
+                    </div>
+                </div>
+                <p class="small text-muted mb-2"><strong>UTME:</strong> ${item.utme_note}</p>
+                ${gapsHtml}
+                ${instTags ? `
+                    <div class="mt-3 pt-2 border-top">
+                        <div class="small text-muted mb-2" style="font-size: 11.5px;">
+                            Eligible Institutions (${item.eligible_institution_count}) &mdash; click any school to calculate your aggregate:
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">${instTags}</div>
+                    </div>
+                ` : ''}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+                    <span class="small text-muted">Typical UTME: <strong class="adm-num text-dark">${item.typical_jamb_cutoff}+</strong> &bull; ${item.competitiveness}</span>
+                    <div class="d-flex gap-2">
+                        <a href="/admissions/courses/${item.slug}/" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size:12px;">Requirements</a>
+                        <a href="{% url 'eligibility_checker' %}?course=${item.slug}" class="btn btn-adm-primary btn-sm py-1 px-2" style="font-size:12px;">Audit Eligibility</a>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    async function runAdvisor() {
+        showAdvError('');
+        const rawJamb = document.getElementById('advJamb').value.trim();
+        if (!rawJamb || isNaN(parseFloat(rawJamb)) || parseFloat(rawJamb) < 100 || parseFloat(rawJamb) > 400) {
+            showAdvError('Please enter your JAMB UTME score (between 100 and 400).');
+            document.getElementById('advJamb').focus();
+            return;
+        }
+        if (selectedUtme.length < 4) {
+            showAdvError('Please select 3 additional UTME subjects (4 total including Use of English).');
+            return;
+        }
+        if (selectedOl.length < 5) {
+            showAdvError('Please select at least 5 O\'Level subjects where you earned a Credit (A1–C6).');
+            return;
+        }
+
+        const payload = {
+            jamb_score: parseFloat(rawJamb),
+            utme_subjects: selectedUtme,
+            olevel_subjects: selectedOl,
+            sittings: sittings,
+            interests: selectedInterests,
+            institution_type: document.getElementById('advInstType').value
+        };
+
+        const res = await fetch('{% url "api_advise_courses" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById('advisorEmptyState').classList.add('d-none');
+        document.getElementById('advisorResultsArea').classList.remove('d-none');
+
+        document.getElementById('qualifiedCountBadge').textContent = `${data.summary.qualified_count} Qualified`;
+        document.getElementById('closeCountBadge').textContent = `${data.summary.close_count} Close`;
+        document.getElementById('advisorHeadline').textContent = data.summary.qualified_count > 0
+            ? `You qualify for ${data.summary.qualified_count} accredited programme${data.summary.qualified_count === 1 ? '' : 's'} with UTME ${data.summary.jamb_score}`
+            : `No exact full matches for UTME ${data.summary.jamb_score} — review close options below`;
+
+        const qContainer = document.getElementById('qualifiedResultsContainer');
+        if (data.qualified && data.qualified.length) {
+            qContainer.innerHTML = data.qualified.map(item => renderCourseCard(item, true)).join('');
+        } else {
+            qContainer.innerHTML = `
+                <div class="adm-card text-center py-4">
+                    <p class="text-muted small mb-0">No exact direct match for this subject combination and score. Review close alternatives below or adjust your institution preference.</p>
+                </div>
+            `;
+        }
+
+        const closeWrap = document.getElementById('closeResultsWrap');
+        if (data.close_matches && data.close_matches.length) {
+            closeWrap.classList.remove('d-none');
+            document.getElementById('closeResultsContainer').innerHTML = data.close_matches.map(item => renderCourseCard(item, false)).join('');
+        } else {
+            closeWrap.classList.add('d-none');
+        }
+    }
+
+    document.getElementById('runAdvisorBtn').addEventListener('click', runAdvisor);
+    syncChips();
+})();
+</script>
+{% endblock %}

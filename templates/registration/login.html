@@ -1,27 +1,222 @@
 {% extends 'base.html' %}
-{% block title %}Login — LegitEdu{% endblock %}
+{% load static %}
+
+{% block title %}Student Sign In — LegitEdu Portal{% endblock %}
+{% block meta_desc %}Sign in to your LegitEdu student account to access JAMB, WAEC, NECO, and Post-UTME CBT practice and track your academic progress.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+<style>
+.auth-shell {
+    background: var(--adm-bg);
+    min-height: calc(100vh - 180px);
+    padding: 48px 0 64px;
+}
+.auth-split {
+    background: #FFFFFF;
+    border: 1px solid var(--adm-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 34px rgba(0, 14, 53, 0.08);
+}
+.auth-aside {
+    background-color: var(--adm-navy);
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 36px 36px;
+    color: #FFFFFF;
+    padding: 42px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    border-right: 3px solid var(--adm-gold-bright);
+}
+.auth-aside h2 {
+    color: #FFFFFF;
+    font-size: 1.75rem;
+    line-height: 1.25;
+    margin-bottom: 14px;
+}
+.auth-feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 0;
+}
+.auth-feature-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    font-size: 13.75px;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.5;
+}
+.auth-feature-list i {
+    color: var(--adm-gold-bright);
+    margin-top: 3px;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.auth-form-pane {
+    padding: 42px 40px;
+}
+@media (max-width: 767px) {
+    .auth-form-pane { padding: 28px 22px; }
+    .auth-aside { padding: 28px 22px; border-right: none; border-bottom: 3px solid var(--adm-gold-bright); }
+}
+.pw-wrap {
+    position: relative;
+}
+.pw-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--adm-muted);
+    cursor: pointer;
+    padding: 4px;
+}
+.pw-toggle:hover { color: var(--adm-navy); }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="auth-card">
-                <h2 class="auth-title mb-1">Welcome Back</h2>
-                <p class="text-muted mb-4">Sign in to your LegitEdu account</p>
-                <form method="post">
-                    {% csrf_token %}
-                    {% for field in form %}
-                    <div class="mb-3">
-                        <label class="form-label fw-medium">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors }}</div>{% endif %}
+<div class="auth-shell">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                <div class="auth-split">
+                    <div class="row g-0">
+                        <!-- Left Institutional Panel -->
+                        <div class="col-md-5">
+                            <div class="auth-aside">
+                                <div>
+                                    <div class="adm-eyebrow">
+                                        <i class="fa-solid fa-graduation-cap"></i> LegitEdu Student Portal
+                                    </div>
+                                    <h2>Your Exam Progress, Permanently Tracked</h2>
+                                    <p class="small mb-0" style="color: rgba(255,255,255,0.72); line-height: 1.65;">
+                                        Sign in to launch timed JAMB, WAEC, NECO, and Post-UTME CBT simulations with every attempt securely linked to your student record.
+                                    </p>
+
+                                    <ul class="auth-feature-list">
+                                        <li>
+                                            <i class="fa-solid fa-chart-line"></i>
+                                            <span><strong>Persistent CBT History:</strong> Review past result slips, scaled JAMB scores, and speed metrics from any device.</span>
+                                        </li>
+                                        <li>
+                                            <i class="fa-solid fa-bullseye"></i>
+                                            <span><strong>Subject Mastery Analytics:</strong> Pinpoint weak subjects and launch focused missed-question revision sessions.</span>
+                                        </li>
+                                        <li>
+                                            <i class="fa-solid fa-bookmark"></i>
+                                            <span><strong>Saved Bookmarks:</strong> Bookmark challenging past questions and revisit worked explanations anytime.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <div class="pt-4 mt-4 border-top" style="border-color: rgba(255,255,255,0.12) !important;">
+                                    <div class="small" style="color: rgba(255,255,255,0.65);">
+                                        New candidate preparing for JAMB or Post-UTME?
+                                    </div>
+                                    <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="small fw-semibold text-white text-decoration-underline">
+                                        Create a free student account &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Sign-In Form -->
+                        <div class="col-md-7">
+                            <div class="auth-form-pane">
+                                <div class="adm-section-eyebrow">Candidate Access</div>
+                                <h1 class="h3 mb-1" style="color: var(--adm-navy);">Sign In to Your Account</h1>
+                                <p class="small text-muted mb-4">Use your registered username or email address to continue.</p>
+
+                                {% if from_cbt %}
+                                <div class="p-3 rounded mb-4 small" style="background: var(--adm-gold-tint); border: 1px solid var(--adm-gold-border); color: var(--adm-navy);">
+                                    <i class="fa-solid fa-lock me-2" style="color: var(--adm-gold);"></i>
+                                    <strong>Student account required for CBT Practice:</strong> Sign in or create a free account so your exam sessions, scores, and subject mastery are tied to your profile.
+                                </div>
+                                {% endif %}
+
+                                {% if form.non_field_errors %}
+                                <div class="p-3 rounded mb-3 small" style="background: var(--adm-crimson-bg); border: 1px solid var(--adm-crimson-border); color: var(--adm-crimson-text);">
+                                    {% for err in form.non_field_errors %}
+                                    <div><i class="fa-solid fa-circle-exclamation me-1"></i> {{ err }}</div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                <form method="post" novalidate>
+                                    {% csrf_token %}
+                                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                                    <div class="mb-3">
+                                        <label for="{{ form.identifier.id_for_label }}" class="adm-label">{{ form.identifier.label }}</label>
+                                        {{ form.identifier }}
+                                        {% if form.identifier.errors %}
+                                        <div class="small text-danger mt-1">{{ form.identifier.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <label for="{{ form.password.id_for_label }}" class="adm-label mb-0">{{ form.password.label }}</label>
+                                        </div>
+                                        <div class="pw-wrap">
+                                            {{ form.password }}
+                                            <button type="button" class="pw-toggle" data-toggle-pw="{{ form.password.id_for_label }}" aria-label="Toggle password visibility">
+                                                <i class="fa-regular fa-eye"></i>
+                                            </button>
+                                        </div>
+                                        {% if form.password.errors %}
+                                        <div class="small text-danger mt-1">{{ form.password.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="form-check mb-4">
+                                        {{ form.remember_me }}
+                                        <label class="form-check-label small text-muted" for="{{ form.remember_me.id_for_label }}">
+                                            {{ form.remember_me.label }}
+                                        </label>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-adm-primary w-100 py-2">
+                                        Sign In to Student Portal
+                                    </button>
+                                </form>
+
+                                <div class="mt-4 pt-3 border-top text-center small text-muted">
+                                    Don't have a student account yet?
+                                    <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="fw-semibold" style="color: var(--adm-navy);">
+                                        Register Free
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    {% endfor %}
-                    <button type="submit" class="btn btn-primary w-100 py-2 mt-2">Sign In</button>
-                </form>
-                <hr class="my-4">
-                <p class="text-center mb-0">Don't have an account? <a href="{% url 'register' %}">Register here</a></p>
+                </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('[data-toggle-pw]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePw);
+        if (!input) return;
+        const isPw = input.type === 'password';
+        input.type = isPw ? 'text' : 'password';
+        btn.innerHTML = isPw ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+    });
+});
+</script>
 {% endblock %}

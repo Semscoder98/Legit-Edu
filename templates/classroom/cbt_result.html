@@ -156,24 +156,28 @@
                 <p class="fw-semibold mb-3">{{ ans.question.question_text|safe }}</p>
 
                 <div class="mb-3">
-                    {% for letter, text in ans.question.get_options_list %}
+                    {% for opt in ans.question.get_options_detailed %}
                     <div class="qb-option-item
-                        {% if letter == ans.question.correct_option %}is-answer-revealed{% elif letter == ans.selected_option and not ans.is_correct %}bg-danger-subtle border-danger-subtle text-danger{% endif %}">
-                        <strong class="me-1">{{ letter }}.</strong>
-                        <span class="flex-grow-1">{{ text }}</span>
-                        {% if letter == ans.question.correct_option %}
+                        {% if opt.letter == ans.question.correct_option %}is-answer-revealed{% elif opt.letter == ans.selected_option and not ans.is_correct %}bg-danger-subtle border-danger-subtle text-danger{% endif %}">
+                        <strong class="me-1">{{ opt.letter }}.</strong>
+                        <div class="cbt-option-content flex-grow-1">
+                            {% if opt.text %}<span class="d-block">{{ opt.text }}</span>{% endif %}
+                            {% if opt.image %}<img src="{{ opt.image }}" alt="Option {{ opt.letter }} diagram" class="cbt-option-image">{% endif %}
+                        </div>
+                        {% if opt.letter == ans.question.correct_option %}
                         <span class="badge bg-success ms-2">Correct Answer</span>
-                        {% elif letter == ans.selected_option and not ans.is_correct %}
+                        {% elif opt.letter == ans.selected_option and not ans.is_correct %}
                         <span class="badge bg-danger ms-2">Your Choice</span>
                         {% endif %}
                     </div>
                     {% endfor %}
                 </div>
 
-                {% if ans.question.explanation %}
+                {% if ans.question.explanation or ans.question.explanation_image %}
                 <div class="cbt-explanation-box mt-2">
                     <strong><i class="fa-solid fa-lightbulb me-1"></i> Explanation:</strong>
-                    {{ ans.question.explanation }}
+                    {% if ans.question.explanation %}<div>{{ ans.question.explanation }}</div>{% endif %}
+                    {% if ans.question.explanation_image %}<img src="{{ ans.question.explanation_image.url }}" alt="Worked solution diagram" class="cbt-explanation-image mt-2">{% endif %}
                 </div>
                 {% endif %}
             </div>

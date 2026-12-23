@@ -1,0 +1,652 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Course Requirements &amp; IBASS Eligibility Checker | LegitEdu{% endblock %}
+{% block meta_desc %}Verify your UTME subject combination, WAEC/NECO O-Level credits, sitting policy, and Direct Entry eligibility for Nigerian universities and polytechnics.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'admissions/_subnav.html' %}
+
+<div class="adm-page">
+    <!-- Compact Institutional Header -->
+    <section class="adm-hero adm-hero--compact">
+        <div class="container">
+            <div class="row align-items-end g-3">
+                <div class="col-lg-8">
+                    <div class="adm-eyebrow">
+                        <i class="fa-solid fa-clipboard-check"></i> JAMB IBASS Standard Verification
+                    </div>
+                    <h1>Course Requirements &amp; Eligibility Checker</h1>
+                    <p class="adm-hero-lead">
+                        Confirm official JAMB UTME subject combinations, WAEC/NECO O'Level credit rules, sitting limits, and Direct Entry prerequisites — or run a line-by-line personal eligibility audit using your actual credentials.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end no-print">
+                    <div class="adm-segmented adm-segmented--hero">
+                        <button type="button" class="adm-segmented-btn {% if initial_mode == 'checker' %}active{% endif %}" data-mode="checker">Eligibility Audit</button>
+                        <button type="button" class="adm-segmented-btn {% if initial_mode == 'brochure' %}active{% endif %}" data-mode="brochure">Course Brochure</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-4 py-lg-5">
+        <div class="container">
+            <!-- ══════════════════════════════════════════════════
+                 MODE 1: PERSONAL ELIGIBILITY AUDIT (IBASS CHECKER)
+                 ══════════════════════════════════════════════════ -->
+            <div id="checkerPanel" class="{% if initial_mode != 'checker' %}d-none{% endif %}">
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="adm-card mb-4">
+                            <div class="adm-card-header">
+                                <div>
+                                    <div class="adm-section-eyebrow">Target Application</div>
+                                    <h2 class="adm-card-title">Programme &amp; Entry Mode</h2>
+                                </div>
+                                <div class="adm-segmented">
+                                    <button type="button" class="adm-segmented-btn active" data-entry="utme">UTME (100L)</button>
+                                    <button type="button" class="adm-segmented-btn" data-entry="de">Direct Entry</button>
+                                </div>
+                            </div>
+
+                            <div id="eligValidationAlert" class="d-none small p-2 px-3 rounded mb-3" style="background: var(--adm-crimson-bg); border: 1px solid var(--adm-crimson-border); color: var(--adm-crimson-text);"></div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="eligCourse" class="adm-label">Intended Programme</label>
+                                    <select id="eligCourse" class="adm-select">
+                                        <option value="">-- Select Intended Programme --</option>
+                                        {% for fac in faculties %}
+                                        <optgroup label="{{ fac.name }}">
+                                            {% for c in fac.courses.all %}
+                                            {% if c.is_active %}
+                                            <option value="{{ c.slug }}" {% if selected_course and c.slug == selected_course.slug %}selected{% endif %}>
+                                                {{ c.name }} ({{ c.degree_awarded }})
+                                            </option>
+                                            {% endif %}
+                                            {% endfor %}
+                                        </optgroup>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="eligInstitution" class="adm-label">Target Institution <span class="text-muted fw-normal">(Optional)</span></label>
+                                    <select id="eligInstitution" class="adm-select">
+                                        <option value="">National Standard (All Schools)</option>
+                                        {% for inst in institutions %}
+                                        <option value="{{ inst.slug }}" {% if selected_inst and inst.slug == selected_inst.slug %}selected{% endif %}>
+                                            {{ inst.short_name }} — {{ inst.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- UTME Inputs (hidden in Direct Entry mode) -->
+                            <div id="utmeInputsWrap" class="mt-4 pt-3 border-top">
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-5">
+                                        <label for="eligJambScore" class="adm-label">JAMB UTME Score <span class="text-muted fw-normal">(Optional)</span></label>
+                                        <input type="number" id="eligJambScore" class="adm-input adm-num fw-semibold" min="0" max="400" value="" placeholder="Enter score (e.g. 240)">
+                                    </div>
+                                    <div class="col-md-7">
+                                        <label class="adm-label">O'Level Result Sittings</label>
+                                        <div class="adm-segmented">
+                                            <button type="button" class="adm-segmented-btn active" data-elig-sittings="1">One Sitting</button>
+                                            <button type="button" class="adm-segmented-btn" data-elig-sittings="2">Two Sittings</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="adm-label mb-0">Select Your 3 Additional UTME Subjects <span class="text-muted fw-normal">(Use of English is compulsory)</span></label>
+                                    <span class="adm-badge adm-badge--navy adm-num" id="utmeCounterBadge">1 / 4 selected</span>
+                                </div>
+                                <div class="adm-chip-grid" id="utmeChipsGrid">
+                                    <span class="adm-chip locked" data-utme-subject="English Language">
+                                        <i class="fa-solid fa-lock" style="font-size:10px;"></i> Use of English
+                                    </span>
+                                    {% for subj in utme_subjects %}
+                                    {% if subj != 'English Language' %}
+                                    <button type="button" class="adm-chip" data-utme-subject="{{ subj }}">{{ subj }}</button>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- O'Level Results Editor -->
+                            <div class="mt-4 pt-3 border-top">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div>
+                                        <label class="adm-label mb-0">Your O'Level Subjects &amp; Grades (WAEC / NECO / NABTEB)</label>
+                                        <div class="adm-help mt-0">Select at least 5 subjects and your actual grades. Only A1–C6 count as credit passes.</div>
+                                    </div>
+                                    <button type="button" id="addOlevelRowBtn" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size: 12px;">
+                                        <i class="fa-solid fa-plus me-1"></i> Add Subject
+                                    </button>
+                                </div>
+                                <div id="eligOlevelContainer" class="mt-2"></div>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                                <button type="button" id="runAuditBtn" class="btn btn-adm-primary px-4">
+                                    Run Eligibility Audit
+                                </button>
+                                <button type="button" id="resetEligBtn" class="btn btn-adm-secondary btn-sm">
+                                    Clear Form
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sticky Right Column: Eligibility Report -->
+                    <div class="col-lg-5">
+                        <div class="adm-sticky-panel">
+                            <div class="adm-card mb-3">
+                                <div class="adm-card-header">
+                                    <div>
+                                        <div class="adm-section-eyebrow">Verification Report</div>
+                                        <h2 class="adm-card-title">Eligibility Audit Result</h2>
+                                    </div>
+                                    <button type="button" onclick="window.print()" class="btn btn-adm-secondary btn-sm py-1 px-2 no-print" style="font-size:12px;">
+                                        <i class="fa-solid fa-print"></i>
+                                    </button>
+                                </div>
+
+                                <div id="auditResultPlaceholder" class="p-4 text-center rounded" style="background: var(--adm-surface-alt); border: 1px dashed var(--adm-border-strong);">
+                                    <div class="fw-semibold text-dark mb-1">Awaiting Your Credentials</div>
+                                    <p class="small text-muted mb-0">Select your intended programme, choose your UTME subjects and O'Level grades, then click <strong>Run Eligibility Audit</strong>.</p>
+                                </div>
+
+                                <div id="auditResultBody" class="d-none">
+                                    <div id="auditOverallBanner" class="adm-verdict-box mb-3">
+                                        <div class="fw-bold mb-1" id="auditOverallLabel" style="font-size: 15px;"></div>
+                                        <div class="small" id="auditOverallSummary" style="line-height: 1.55;"></div>
+                                    </div>
+
+                                    <div id="auditNotOfferedWarn" class="d-none small p-2 px-3 rounded mb-3" style="background: var(--adm-amber-bg); border: 1px solid var(--adm-amber-border); color: var(--adm-amber-text);"></div>
+
+                                    <div id="auditChecklist"></div>
+
+                                    <div id="auditSpecialNotesWrap" class="d-none mt-3 p-3 rounded" style="background: var(--adm-gold-tint); border: 1px solid var(--adm-gold-border); font-size: 13px;">
+                                        <div class="fw-semibold mb-1" style="color: var(--adm-navy);"><i class="fa-solid fa-landmark me-1"></i> Institutional / IBASS Remarks</div>
+                                        <ul class="mb-0 ps-3" id="auditSpecialNotesList"></ul>
+                                    </div>
+
+                                    <div class="d-grid gap-2 mt-4 pt-3 border-top no-print" id="auditActionLinks"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════════
+                 MODE 2: COURSE REQUIREMENTS BROCHURE LOOKUP
+                 ══════════════════════════════════════════════════ -->
+            <div id="brochurePanel" class="{% if initial_mode != 'brochure' %}d-none{% endif %}">
+                <div class="adm-card mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label for="brochureCourse" class="adm-label">Select Programme</label>
+                            <select id="brochureCourse" class="adm-select">
+                                <option value="">-- Choose a Programme to Inspect Requirements --</option>
+                                {% for fac in faculties %}
+                                <optgroup label="{{ fac.name }}">
+                                    {% for c in fac.courses.all %}
+                                    {% if c.is_active %}
+                                    <option value="{{ c.slug }}" {% if selected_course and c.slug == selected_course.slug %}selected{% endif %}>
+                                        {{ c.name }} ({{ c.degree_awarded }})
+                                    </option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </optgroup>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="brochureInstitution" class="adm-label">Filter Institution Remarks (Optional)</label>
+                            <select id="brochureInstitution" class="adm-select">
+                                <option value="">All Institutions (National Standard)</option>
+                                {% for inst in institutions %}
+                                <option value="{{ inst.slug }}" {% if selected_inst and inst.slug == selected_inst.slug %}selected{% endif %}>
+                                    {{ inst.short_name }} — {{ inst.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <a id="openFullDossierLink" href="{% if selected_course %}{% url 'course_detail' selected_course.slug %}{% else %}#{% endif %}" class="btn btn-adm-secondary w-100 {% if not selected_course %}disabled{% endif %}">
+                                Full Page
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="brochureContent">
+                    <div class="adm-card text-center py-5">
+                        <div class="fw-semibold text-dark mb-1">Select a Programme Above</div>
+                        <p class="small text-muted mb-0">Choose any accredited degree programme to view its JAMB UTME subject combination, WAEC/NECO O'Level credits, Direct Entry requirements, and institutional cut-off benchmarks.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const standardSubjects = [
+        'English Language', 'Mathematics', 'Physics', 'Chemistry', 'Biology',
+        'Further Mathematics', 'Economics', 'Government', 'Literature in English',
+        'CRS / IRS', 'Geography', 'Commerce', 'Financial Accounting',
+        'Agricultural Science', 'Civic Education', 'Computer Studies',
+        'Data Processing', 'Technical Drawing', 'Fine Art / Visual Arts', 'History', 'French'
+    ];
+    const allGrades = ['A1', 'B2', 'B3', 'C4', 'C5', 'C6', 'D7', 'E8', 'F9'];
+
+    let currentEntryMode = 'utme';
+    let currentSittings = 1;
+    let selectedUtme = ['English Language'];
+    let olevelRows = [
+        { subject: '', grade: '' },
+        { subject: '', grade: '' },
+        { subject: '', grade: '' },
+        { subject: '', grade: '' },
+        { subject: '', grade: '' }
+    ];
+
+    const validationAlert = document.getElementById('eligValidationAlert');
+    function showEligError(msg) {
+        if (!msg) {
+            validationAlert.classList.add('d-none');
+            validationAlert.textContent = '';
+            return;
+        }
+        validationAlert.textContent = msg;
+        validationAlert.classList.remove('d-none');
+    }
+
+    // Mode switching (Audit vs Brochure)
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const mode = btn.dataset.mode;
+            document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('checkerPanel').classList.toggle('d-none', mode !== 'checker');
+            document.getElementById('brochurePanel').classList.toggle('d-none', mode !== 'brochure');
+            if (mode === 'brochure' && document.getElementById('brochureCourse').value) loadBrochure();
+        });
+    });
+
+    // Entry mode (UTME vs Direct Entry)
+    document.querySelectorAll('[data-entry]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentEntryMode = btn.dataset.entry;
+            document.querySelectorAll('[data-entry]').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('utmeInputsWrap').classList.toggle('d-none', currentEntryMode === 'de');
+        });
+    });
+
+    // Sittings toggle
+    document.querySelectorAll('[data-elig-sittings]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentSittings = parseInt(btn.dataset.eligSittings, 10);
+            document.querySelectorAll('[data-elig-sittings]').forEach(b => b.classList.toggle('active', b === btn));
+        });
+    });
+
+    // UTME chips selection (English locked + up to 3 others)
+    function syncUtmeChips() {
+        document.querySelectorAll('#utmeChipsGrid button[data-utme-subject]').forEach(btn => {
+            btn.classList.toggle('selected', selectedUtme.includes(btn.dataset.utmeSubject));
+        });
+        document.getElementById('utmeCounterBadge').textContent = `${selectedUtme.length} / 4 selected`;
+    }
+
+    document.querySelectorAll('#utmeChipsGrid button[data-utme-subject]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const subj = btn.dataset.utmeSubject;
+            if (selectedUtme.includes(subj)) {
+                selectedUtme = selectedUtme.filter(s => s !== subj);
+            } else {
+                if (selectedUtme.length >= 4) {
+                    selectedUtme.splice(1, 1);
+                }
+                selectedUtme.push(subj);
+            }
+            syncUtmeChips();
+        });
+    });
+    syncUtmeChips();
+
+    // O'Level dynamic rows (all blank initially)
+    const olContainer = document.getElementById('eligOlevelContainer');
+    function renderOlevelEditor() {
+        olContainer.innerHTML = '';
+        olevelRows.forEach((row, idx) => {
+            const div = document.createElement('div');
+            div.className = 'adm-olevel-row';
+
+            const sSel = document.createElement('select');
+            sSel.className = 'adm-select py-2';
+            const phS = document.createElement('option');
+            phS.value = '';
+            phS.textContent = `-- Select Subject ${idx + 1} --`;
+            sSel.appendChild(phS);
+            standardSubjects.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                if (row.subject === s) opt.selected = true;
+                sSel.appendChild(opt);
+            });
+            sSel.addEventListener('change', e => row.subject = e.target.value);
+
+            const gSel = document.createElement('select');
+            gSel.className = 'adm-select py-2 adm-num fw-semibold';
+            const phG = document.createElement('option');
+            phG.value = '';
+            phG.textContent = 'Select grade';
+            gSel.appendChild(phG);
+            allGrades.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g;
+                opt.textContent = g;
+                if (row.grade === g) opt.selected = true;
+                gSel.appendChild(opt);
+            });
+            gSel.addEventListener('change', e => row.grade = e.target.value);
+
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'btn btn-sm btn-outline-secondary px-2';
+            rmBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            rmBtn.title = 'Remove subject';
+            rmBtn.disabled = olevelRows.length <= 5;
+            rmBtn.addEventListener('click', () => {
+                if (olevelRows.length > 5) {
+                    olevelRows.splice(idx, 1);
+                    renderOlevelEditor();
+                }
+            });
+
+            div.appendChild(sSel);
+            div.appendChild(gSel);
+            div.appendChild(rmBtn);
+            olContainer.appendChild(div);
+        });
+    }
+    renderOlevelEditor();
+
+    document.getElementById('addOlevelRowBtn').addEventListener('click', () => {
+        if (olevelRows.length < 9) {
+            olevelRows.push({ subject: '', grade: '' });
+            renderOlevelEditor();
+        }
+    });
+
+    document.getElementById('resetEligBtn').addEventListener('click', () => {
+        document.getElementById('eligCourse').value = '';
+        document.getElementById('eligInstitution').value = '';
+        document.getElementById('eligJambScore').value = '';
+        currentSittings = 1;
+        document.querySelectorAll('[data-elig-sittings]').forEach(b => b.classList.toggle('active', b.dataset.eligSittings === '1'));
+        selectedUtme = ['English Language'];
+        syncUtmeChips();
+        olevelRows = Array.from({ length: 5 }, () => ({ subject: '', grade: '' }));
+        renderOlevelEditor();
+        showEligError('');
+        document.getElementById('auditResultPlaceholder').classList.remove('d-none');
+        document.getElementById('auditResultBody').classList.add('d-none');
+    });
+
+    async function runAudit() {
+        showEligError('');
+        const courseSlug = document.getElementById('eligCourse').value;
+        if (!courseSlug) {
+            showEligError('Please select your intended programme first.');
+            document.getElementById('eligCourse').focus();
+            return;
+        }
+        if (currentEntryMode === 'utme' && selectedUtme.length < 4) {
+            showEligError('Please select 3 additional UTME subjects (4 total including Use of English).');
+            return;
+        }
+        const filledOlevel = olevelRows.filter(r => r.subject && r.grade);
+        if (filledOlevel.length === 0) {
+            showEligError('Please select your O\'Level subjects and grades before running the eligibility audit.');
+            return;
+        }
+
+        const payload = {
+            course_slug: courseSlug,
+            institution_slug: document.getElementById('eligInstitution').value,
+            entry_mode: currentEntryMode,
+            jamb_score: document.getElementById('eligJambScore').value,
+            sittings: currentSittings,
+            utme_subjects: selectedUtme,
+            olevel_results: filledOlevel
+        };
+
+        const res = await fetch('{% url "api_check_eligibility" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderAuditResult(data);
+    }
+
+    function renderAuditResult(data) {
+        document.getElementById('auditResultPlaceholder').classList.add('d-none');
+        document.getElementById('auditResultBody').classList.remove('d-none');
+
+        const banner = document.getElementById('auditOverallBanner');
+        banner.className = `adm-verdict-box adm-verdict-box--${data.overall.tone} mb-3`;
+        document.getElementById('auditOverallLabel').textContent = data.overall.label;
+        document.getElementById('auditOverallSummary').textContent = data.overall.summary;
+
+        const warnEl = document.getElementById('auditNotOfferedWarn');
+        if (data.institution_not_offered_warning) {
+            warnEl.classList.remove('d-none');
+            warnEl.textContent = data.institution_not_offered_warning;
+        } else {
+            warnEl.classList.add('d-none');
+        }
+
+        const iconMap = {
+            pass: '<i class="fa-solid fa-check"></i>',
+            warn: '<i class="fa-solid fa-exclamation"></i>',
+            fail: '<i class="fa-solid fa-xmark"></i>'
+        };
+
+        document.getElementById('auditChecklist').innerHTML = (data.checks || []).map(chk => `
+            <div class="adm-audit-item">
+                <div class="adm-audit-icon adm-audit-icon--${chk.status}">${iconMap[chk.status] || ''}</div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold text-dark" style="font-size:13.5px;">${chk.title}</div>
+                    <div class="small text-muted mt-1">${chk.summary}</div>
+                    ${chk.details && chk.details.length ? `<ul class="small mt-2 mb-0 ps-3 text-dark">${chk.details.map(d => `<li>${d}</li>`).join('')}</ul>` : ''}
+                </div>
+            </div>
+        `).join('');
+
+        const notesWrap = document.getElementById('auditSpecialNotesWrap');
+        if (data.special_notes && data.special_notes.length) {
+            notesWrap.classList.remove('d-none');
+            document.getElementById('auditSpecialNotesList').innerHTML = data.special_notes.map(n => `<li>${n}</li>`).join('');
+        } else {
+            notesWrap.classList.add('d-none');
+        }
+
+        const actions = document.getElementById('auditActionLinks');
+        const instSlug = data.institution ? data.institution.slug : '';
+        const calcUrl = instSlug
+            ? `/admissions/calculator/${instSlug}/?course=${encodeURIComponent(data.course.slug)}`
+            : `{% url 'aggregate_calculator' %}?course=${encodeURIComponent(data.course.slug)}`;
+        actions.innerHTML = `
+            <a href="${calcUrl}" class="btn btn-adm-primary btn-sm">
+                Compute ${data.institution ? data.institution.short_name : 'Post-UTME'} Aggregate Score <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+            <a href="/admissions/courses/${encodeURIComponent(data.course.slug)}/" class="btn btn-adm-secondary btn-sm">
+                View Full ${data.course.name} Dossier &amp; Cut-Off Table
+            </a>
+        `;
+    }
+
+    document.getElementById('runAuditBtn').addEventListener('click', runAudit);
+
+    // ── Brochure Loader ──
+    async function loadBrochure() {
+        const cSlug = document.getElementById('brochureCourse').value;
+        const iSlug = document.getElementById('brochureInstitution').value;
+        const fullLink = document.getElementById('openFullDossierLink');
+
+        if (!cSlug) {
+            fullLink.classList.add('disabled');
+            fullLink.href = '#';
+            document.getElementById('brochureContent').innerHTML = `
+                <div class="adm-card text-center py-5">
+                    <div class="fw-semibold text-dark mb-1">Select a Programme Above</div>
+                    <p class="small text-muted mb-0">Choose any accredited degree programme to view its official requirements and institutional cut-off benchmarks.</p>
+                </div>
+            `;
+            return;
+        }
+
+        fullLink.classList.remove('disabled');
+        fullLink.href = `/admissions/courses/${encodeURIComponent(cSlug)}/`;
+
+        const url = `/admissions/api/course/${encodeURIComponent(cSlug)}/${iSlug ? '?institution=' + encodeURIComponent(iSlug) : ''}`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const c = data.course;
+        const sel = data.selected_offering;
+
+        let specialHtml = '';
+        if (sel) {
+            specialHtml = `
+                <div class="p-3 rounded mb-4" style="background: var(--adm-gold-tint); border: 1px solid var(--adm-gold-border);">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <strong style="color: var(--adm-navy);">${sel.institution_name} (${sel.institution_short}) Specific Benchmark</strong>
+                        <a href="/admissions/calculator/${sel.institution_slug}/?course=${c.slug}" class="btn btn-adm-primary btn-sm py-1 px-3" style="font-size:12px;">Calculate ${sel.institution_short} Aggregate</a>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="adm-badge adm-badge--navy adm-num">Min UTME: ${sel.min_jamb}</span>
+                        ${sel.merit_cutoff ? `<span class="adm-badge adm-badge--emerald adm-num">Merit Cut-Off: ${sel.merit_cutoff.toFixed(1)}%</span>` : ''}
+                        ${sel.catchment_cutoff ? `<span class="adm-badge adm-badge--amber adm-num">Catchment: ${sel.catchment_cutoff.toFixed(1)}%</span>` : ''}
+                        <span class="adm-badge adm-badge--slate">Max ${sel.max_sittings} Sitting(s)</span>
+                    </div>
+                    ${sel.special_utme_note ? `<div class="small mt-1"><strong>UTME Note:</strong> ${sel.special_utme_note}</div>` : ''}
+                    ${sel.special_olevel_note ? `<div class="small mt-1"><strong>O'Level Note:</strong> ${sel.special_olevel_note}</div>` : ''}
+                    ${sel.two_sitting_policy ? `<div class="small text-muted mt-1">${sel.two_sitting_policy}</div>` : ''}
+                </div>
+            `;
+        }
+
+        const offeringsRows = (data.offerings || []).map(off => `
+            <tr>
+                <td>
+                    <strong style="color:var(--adm-navy);">${off.institution_short}</strong>
+                    <div class="small text-muted">${off.institution_name} (${off.state})</div>
+                </td>
+                <td class="adm-num fw-semibold">${off.min_jamb}</td>
+                <td class="adm-num fw-semibold">${off.merit_cutoff ? off.merit_cutoff.toFixed(1) + '%' : '—'}</td>
+                <td class="adm-num">${off.catchment_cutoff ? off.catchment_cutoff.toFixed(1) + '%' : '—'}</td>
+                <td class="small">${off.max_sittings} sitting${off.max_sittings > 1 ? 's' : ''}</td>
+                <td class="text-end">
+                    <a href="/admissions/calculator/${off.institution_slug}/?course=${c.slug}" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size:12px;">Calculator</a>
+                </td>
+            </tr>
+        `).join('');
+
+        document.getElementById('brochureContent').innerHTML = `
+            <div class="adm-card mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 mb-3 border-bottom">
+                    <div>
+                        <div class="adm-section-eyebrow">${c.faculty} &bull; ${c.degree} &bull; ${c.duration_years} Years</div>
+                        <h2 class="adm-card-title" style="font-size: 1.5rem;">${c.name}</h2>
+                        <p class="small text-muted mt-2 mb-0" style="max-width: 720px;">${c.overview}</p>
+                    </div>
+                    <div class="text-md-end">
+                        <span class="adm-badge adm-badge--navy adm-num">Typical UTME: ${c.typical_jamb_cutoff}+</span>
+                    </div>
+                </div>
+                ${specialHtml}
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded h-100" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border);">
+                            <div class="adm-section-eyebrow">JAMB UTME Combination</div>
+                            <p class="small text-dark fw-semibold mb-2">${c.utme_combination_note}</p>
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                ${(c.utme_compulsory_subjects || []).map(s => `<span class="adm-badge adm-badge--navy">${s}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded h-100" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border);">
+                            <div class="adm-section-eyebrow">O'Level Credits (WAEC/NECO)</div>
+                            <p class="small text-dark mb-2">${c.olevel_requirement_note}</p>
+                            <div class="small text-muted">Minimum <strong>${c.olevel_min_credits} credits</strong> &bull; Max ${c.olevel_max_sittings} sitting(s)</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded h-100" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border);">
+                            <div class="adm-section-eyebrow">Direct Entry (200 Level)</div>
+                            <p class="small text-dark mb-0">${c.direct_entry_requirements || 'Check specific university Senate guidelines.'}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="adm-card">
+                <div class="adm-card-header">
+                    <div>
+                        <div class="adm-section-eyebrow">Institutional Benchmarks</div>
+                        <h3 class="adm-card-title">Universities &amp; Polytechnics Offering ${c.name}</h3>
+                    </div>
+                    <span class="small text-muted adm-num">${(data.offerings || []).length} verified institutions</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="adm-table">
+                        <thead>
+                            <tr>
+                                <th>Institution</th>
+                                <th>Min UTME</th>
+                                <th>Merit Cut-Off</th>
+                                <th>Catchment</th>
+                                <th>Sittings</th>
+                                <th class="text-end">Screening</th>
+                            </tr>
+                        </thead>
+                        <tbody>${offeringsRows || '<tr><td colspan="6" class="text-center text-muted py-4">No institutional offerings listed yet.</td></tr>'}</tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+
+    document.getElementById('brochureCourse').addEventListener('change', loadBrochure);
+    document.getElementById('brochureInstitution').addEventListener('change', loadBrochure);
+
+    // Only auto-load brochure if user arrived with ?mode=brochure&course=<slug>
+    if ('{{ initial_mode }}' === 'brochure' && document.getElementById('brochureCourse').value) {
+        loadBrochure();
+    }
+})();
+</script>
+{% endblock %}

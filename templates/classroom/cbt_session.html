@@ -87,6 +87,7 @@
                     <div class="cbt-explanation-box d-none" id="practiceExplanationBox">
                         <div class="fw-bold mb-1" id="practiceVerdictLine"></div>
                         <div id="practiceExplanationText"></div>
+                        <img src="" alt="Explanation Diagram" class="cbt-explanation-image d-none mt-2" id="practiceExplanationImg">
                     </div>
                     {% else %}
                     <div class="mt-2 text-end">
@@ -268,6 +269,7 @@
     const practiceExpBox = document.getElementById('practiceExplanationBox');
     const practiceVerdict = document.getElementById('practiceVerdictLine');
     const practiceExpText = document.getElementById('practiceExplanationText');
+    const practiceExpImg = document.getElementById('practiceExplanationImg');
     const checkAnswerBtn = document.getElementById('checkAnswerBtn');
 
     function formatTime(secs) {
@@ -413,7 +415,26 @@
                     btn.classList.add('wrong');
                 }
             }
-            btn.innerHTML = `<span class="cbt-option-letter">${opt.letter}</span><span class="pt-1">${opt.text}</span>`;
+            const contentWrap = document.createElement('span');
+            contentWrap.className = 'cbt-option-content pt-1';
+            if (opt.text) {
+                const txtSpan = document.createElement('span');
+                txtSpan.className = 'd-block';
+                txtSpan.innerHTML = opt.text;
+                contentWrap.appendChild(txtSpan);
+            }
+            if (opt.image) {
+                const img = document.createElement('img');
+                img.src = opt.image;
+                img.alt = `Option ${opt.letter} diagram`;
+                img.className = 'cbt-option-image';
+                contentWrap.appendChild(img);
+            }
+            const letterSpan = document.createElement('span');
+            letterSpan.className = 'cbt-option-letter';
+            letterSpan.textContent = opt.letter;
+            btn.appendChild(letterSpan);
+            btn.appendChild(contentWrap);
             btn.addEventListener('click', () => selectOption(opt.letter));
             qOptionsContainer.appendChild(btn);
         });
@@ -429,7 +450,16 @@
                 } else {
                     practiceVerdict.innerHTML = `<i class="fa-solid fa-lightbulb text-warning me-1"></i> Correct answer is Option ${q.correct_option}.`;
                 }
-                practiceExpText.textContent = q.explanation || 'No detailed explanation provided for this question yet.';
+                practiceExpText.textContent = q.explanation || (q.explanation_image ? '' : 'No detailed explanation provided for this question yet.');
+                if (practiceExpImg) {
+                    if (q.explanation_image) {
+                        practiceExpImg.src = q.explanation_image;
+                        practiceExpImg.classList.remove('d-none');
+                    } else {
+                        practiceExpImg.src = '';
+                        practiceExpImg.classList.add('d-none');
+                    }
+                }
             } else {
                 practiceExpBox.classList.add('d-none');
             }

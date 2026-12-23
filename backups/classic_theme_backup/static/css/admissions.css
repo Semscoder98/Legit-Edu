@@ -1,0 +1,816 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   LEGITEDU ADMISSIONS & ACADEMIC ADVISORY — Mature Editorial Stylesheet
+   Design Philosophy: Institutional Authority, Calm Hierarchy, Precision
+   Palette: Deep Navy #000E35, Warm Brass/Gold #B88200 / #FCAF01,
+            Alabaster Canvas #F6F7F9, Pure White #FFFFFF, Slate Neutrals
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+    --adm-navy: #000E35;
+    --adm-navy-soft: #0C1F4D;
+    --adm-ink: #0F172A;
+    --adm-body: #334155;
+    --adm-muted: #64748B;
+    --adm-bg: #F6F7F9;
+    --adm-surface: #FFFFFF;
+    --adm-surface-alt: #F8FAFC;
+    --adm-border: #E2E8F0;
+    --adm-border-strong: #CBD5E1;
+    --adm-gold: #A87600;
+    --adm-gold-bright: #FCAF01;
+    --adm-gold-tint: #FDF9EE;
+    --adm-gold-border: #F2DFAC;
+
+    --adm-emerald-text: #065F46;
+    --adm-emerald-bg: #ECFDF5;
+    --adm-emerald-border: #A7F3D0;
+
+    --adm-amber-text: #92400E;
+    --adm-amber-bg: #FFFBEB;
+    --adm-amber-border: #FDE68A;
+
+    --adm-crimson-text: #991B1B;
+    --adm-crimson-bg: #FEF2F2;
+    --adm-crimson-border: #FECACA;
+
+    --adm-radius: 10px;
+    --adm-radius-sm: 7px;
+    --adm-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --adm-shadow: 0 2px 12px rgba(15, 23, 42, 0.055);
+}
+
+.adm-page {
+    background: var(--adm-bg);
+    min-height: calc(100vh - 120px);
+    color: var(--adm-body);
+}
+
+.adm-num {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Editorial Sub-Navigation Bar ── */
+.adm-subnav {
+    background: var(--adm-surface);
+    border-bottom: 1px solid var(--adm-border);
+    position: relative;
+    z-index: 20;
+}
+
+.adm-subnav-inner {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.adm-subnav-inner::-webkit-scrollbar {
+    display: none;
+}
+
+.adm-subnav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--adm-muted);
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color 0.18s ease, border-color 0.18s ease;
+    letter-spacing: 0.01em;
+}
+
+.adm-subnav-link i {
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+.adm-subnav-link:hover {
+    color: var(--adm-navy);
+}
+
+.adm-subnav-link.active {
+    color: var(--adm-navy);
+    border-bottom-color: var(--adm-gold-bright);
+}
+
+.adm-subnav-link.active i {
+    color: var(--adm-gold);
+    opacity: 1;
+}
+
+/* ── Institutional Hero Header ── */
+.adm-hero {
+    background-color: var(--adm-navy);
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    color: #FFFFFF;
+    padding: 46px 0 48px;
+    border-bottom: 3px solid var(--adm-gold-bright);
+}
+
+.adm-hero--compact {
+    padding: 32px 0 34px;
+}
+
+.adm-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--adm-gold-bright);
+    margin-bottom: 10px;
+}
+
+.adm-hero h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #FFFFFF;
+    font-size: clamp(1.75rem, 3.1vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.18;
+    margin-bottom: 12px;
+    letter-spacing: -0.01em;
+}
+
+.adm-hero-lead {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 15px;
+    line-height: 1.65;
+    max-width: 660px;
+    margin-bottom: 0;
+}
+
+.adm-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 767px) {
+    .adm-kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.adm-kpi-item {
+    padding-right: 12px;
+}
+
+.adm-kpi-value {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.1;
+}
+
+.adm-kpi-value span {
+    color: var(--adm-gold-bright);
+}
+
+.adm-kpi-label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.65);
+    margin-top: 4px;
+    letter-spacing: 0.02em;
+}
+
+/* ── Mature Surface Cards ── */
+.adm-card {
+    background: var(--adm-surface);
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+    box-shadow: var(--adm-shadow-sm);
+    padding: 26px;
+}
+
+.adm-card--flush {
+    padding: 0;
+    overflow: hidden;
+}
+
+.adm-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--adm-border);
+}
+
+.adm-card-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--adm-navy);
+    margin: 0;
+}
+
+.adm-section-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--adm-gold);
+    margin-bottom: 4px;
+}
+
+.adm-section-heading {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--adm-navy);
+    margin-bottom: 0;
+}
+
+/* ── Module Directory Cards (Hub) ── */
+.adm-tool-card {
+    background: var(--adm-surface);
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+    padding: 26px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    position: relative;
+}
+
+.adm-tool-card:hover {
+    border-color: var(--adm-navy);
+    box-shadow: 0 8px 24px rgba(0, 14, 53, 0.07);
+    transform: translateY(-2px);
+}
+
+.adm-tool-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    background: var(--adm-surface-alt);
+    border: 1px solid var(--adm-border);
+    color: var(--adm-navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    margin-bottom: 18px;
+}
+
+.adm-tool-card:hover .adm-tool-icon {
+    background: var(--adm-navy);
+    border-color: var(--adm-navy);
+    color: var(--adm-gold-bright);
+}
+
+.adm-tool-card h3 {
+    font-size: 1.12rem;
+    color: var(--adm-navy);
+    margin-bottom: 8px;
+}
+
+.adm-tool-card p {
+    font-size: 13.75px;
+    color: var(--adm-muted);
+    line-height: 1.6;
+    flex-grow: 1;
+    margin-bottom: 18px;
+}
+
+.adm-tool-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--adm-navy);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.adm-tool-card:hover .adm-tool-link {
+    color: var(--adm-gold);
+}
+
+/* ── Buttons ── */
+.btn-adm-primary {
+    background: var(--adm-navy);
+    color: #FFFFFF;
+    border: 1px solid var(--adm-navy);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: var(--adm-radius-sm);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-adm-primary:hover {
+    background: var(--adm-navy-soft);
+    border-color: var(--adm-navy-soft);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(0, 14, 53, 0.16);
+}
+
+.btn-adm-secondary {
+    background: #FFFFFF;
+    color: var(--adm-navy);
+    border: 1px solid var(--adm-border-strong);
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 9px 18px;
+    border-radius: var(--adm-radius-sm);
+    transition: all 0.18s ease;
+}
+
+.btn-adm-secondary:hover {
+    border-color: var(--adm-navy);
+    background: var(--adm-surface-alt);
+    color: var(--adm-navy);
+}
+
+.btn-adm-gold {
+    background: var(--adm-gold-bright);
+    color: var(--adm-navy);
+    border: 1px solid var(--adm-gold-bright);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: var(--adm-radius-sm);
+}
+
+.btn-adm-gold:hover {
+    background: #e59f00;
+    border-color: #e59f00;
+    color: var(--adm-navy);
+}
+
+/* ── Precision Form Controls ── */
+.adm-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--adm-ink);
+    margin-bottom: 6px;
+    display: block;
+    letter-spacing: 0.01em;
+}
+
+.adm-help {
+    font-size: 12px;
+    color: var(--adm-muted);
+    margin-top: 4px;
+}
+
+.adm-input,
+.adm-select {
+    width: 100%;
+    padding: 10px 13px;
+    font-size: 14px;
+    color: var(--adm-ink);
+    background-color: #FFFFFF;
+    border: 1px solid var(--adm-border-strong);
+    border-radius: var(--adm-radius-sm);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.adm-select {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adm-input:focus,
+.adm-select:focus {
+    outline: none;
+    border-color: var(--adm-navy);
+    box-shadow: 0 0 0 3px rgba(0, 14, 53, 0.1);
+}
+
+/* ── Segmented Toggle Control ── */
+.adm-segmented {
+    display: inline-flex;
+    background: #EEF2F6;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius-sm);
+    padding: 3px;
+    gap: 3px;
+}
+
+.adm-segmented-btn {
+    border: none;
+    background: transparent;
+    color: var(--adm-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.adm-segmented-btn.active {
+    background: #FFFFFF;
+    color: var(--adm-navy);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
+}
+
+.adm-segmented--hero {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.adm-segmented--hero .adm-segmented-btn {
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.adm-segmented--hero .adm-segmented-btn:hover {
+    color: #FFFFFF;
+}
+
+.adm-segmented--hero .adm-segmented-btn.active {
+    background: #FFFFFF;
+    color: var(--adm-navy);
+}
+
+/* ── Institution Quick-Selector Strip ── */
+.adm-inst-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adm-inst-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 6px;
+    border: 1px solid var(--adm-border-strong);
+    background: #FFFFFF;
+    color: var(--adm-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.adm-inst-pill:hover {
+    border-color: var(--adm-navy);
+    color: var(--adm-navy);
+}
+
+.adm-inst-pill.active {
+    background: var(--adm-navy);
+    border-color: var(--adm-navy);
+    color: #FFFFFF;
+}
+
+/* ── Semantic Status Badges ── */
+.adm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+}
+
+.adm-badge--emerald {
+    background: var(--adm-emerald-bg);
+    color: var(--adm-emerald-text);
+    border-color: var(--adm-emerald-border);
+}
+
+.adm-badge--amber {
+    background: var(--adm-amber-bg);
+    color: var(--adm-amber-text);
+    border-color: var(--adm-amber-border);
+}
+
+.adm-badge--crimson {
+    background: var(--adm-crimson-bg);
+    color: var(--adm-crimson-text);
+    border-color: var(--adm-crimson-border);
+}
+
+.adm-badge--navy {
+    background: #EFF3FA;
+    color: var(--adm-navy);
+    border-color: #CBD5E1;
+}
+
+.adm-badge--gold {
+    background: var(--adm-gold-tint);
+    color: var(--adm-gold);
+    border-color: var(--adm-gold-border);
+}
+
+.adm-badge--slate {
+    background: #F1F5F9;
+    color: #475569;
+    border-color: #E2E8F0;
+}
+
+/* ── Sticky Summary & Score Readout Panel ── */
+.adm-sticky-panel {
+    position: sticky;
+    top: 104px;
+}
+
+.adm-score-hero {
+    background: var(--adm-navy);
+    color: #FFFFFF;
+    border-radius: var(--adm-radius);
+    padding: 26px;
+    position: relative;
+    overflow: hidden;
+}
+
+.adm-score-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.adm-score-value {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 3.1rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: #FFFFFF;
+    margin: 6px 0 2px;
+}
+
+.adm-score-value span {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--adm-gold-bright);
+    margin-left: 2px;
+}
+
+.adm-benchmark-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    position: relative;
+    overflow: visible;
+    margin: 18px 0 10px;
+}
+
+.adm-benchmark-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--adm-gold-bright);
+    transition: width 0.3s ease;
+}
+
+.adm-benchmark-marker {
+    position: absolute;
+    top: -5px;
+    width: 2px;
+    height: 18px;
+    background: #FFFFFF;
+}
+
+/* ── Formula & Breakdown Rows ── */
+.adm-breakdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--adm-border);
+    font-size: 13.5px;
+}
+
+.adm-breakdown-row:last-child {
+    border-bottom: none;
+}
+
+.adm-verdict-box {
+    border-radius: var(--adm-radius-sm);
+    padding: 16px 18px;
+    border: 1px solid var(--adm-border);
+}
+
+.adm-verdict-box--emerald {
+    background: var(--adm-emerald-bg);
+    border-color: var(--adm-emerald-border);
+    color: var(--adm-emerald-text);
+}
+
+.adm-verdict-box--amber {
+    background: var(--adm-amber-bg);
+    border-color: var(--adm-amber-border);
+    color: var(--adm-amber-text);
+}
+
+.adm-verdict-box--crimson {
+    background: var(--adm-crimson-bg);
+    border-color: var(--adm-crimson-border);
+    color: var(--adm-crimson-text);
+}
+
+.adm-verdict-box--navy {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border-strong);
+    color: var(--adm-ink);
+}
+
+/* ── Subject / Interest Selectable Chips ── */
+.adm-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--adm-border-strong);
+    background: #FFFFFF;
+    color: var(--adm-body);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+}
+
+.adm-chip:hover {
+    border-color: var(--adm-navy);
+    color: var(--adm-navy);
+}
+
+.adm-chip.selected {
+    background: var(--adm-navy);
+    border-color: var(--adm-navy);
+    color: #FFFFFF;
+}
+
+.adm-chip.locked {
+    background: var(--adm-gold-tint);
+    border-color: var(--adm-gold-border);
+    color: var(--adm-navy);
+    cursor: default;
+    font-weight: 600;
+}
+
+/* ── Institutional Tables ── */
+.adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.adm-table thead th {
+    background: var(--adm-surface-alt);
+    color: var(--adm-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--adm-border);
+    white-space: nowrap;
+}
+
+.adm-table tbody td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--adm-border);
+    color: var(--adm-body);
+    vertical-align: middle;
+}
+
+.adm-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.adm-table tbody tr:hover td {
+    background: #FAFBFC;
+}
+
+/* ── Checklist Item (IBASS Audit) ── */
+.adm-audit-item {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    border-radius: var(--adm-radius-sm);
+    border: 1px solid var(--adm-border);
+    background: #FFFFFF;
+    margin-bottom: 12px;
+}
+
+.adm-audit-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.adm-audit-icon--pass {
+    background: var(--adm-emerald-bg);
+    color: var(--adm-emerald-text);
+    border: 1px solid var(--adm-emerald-border);
+}
+
+.adm-audit-icon--warn {
+    background: var(--adm-amber-bg);
+    color: var(--adm-amber-text);
+    border: 1px solid var(--adm-amber-border);
+}
+
+.adm-audit-icon--fail {
+    background: var(--adm-crimson-bg);
+    color: var(--adm-crimson-text);
+    border: 1px solid var(--adm-crimson-border);
+}
+
+/* ── O'Level Row Grid ── */
+.adm-olevel-row {
+    display: grid;
+    grid-template-columns: 1fr 145px auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.adm-olevel-row--compact {
+    grid-template-columns: 1fr 145px;
+}
+
+@media (max-width: 575px) {
+    .adm-olevel-row {
+        grid-template-columns: 1fr 96px auto;
+        gap: 6px;
+    }
+    .adm-card {
+        padding: 18px;
+    }
+}
+
+/* ── Institution Directory Card ── */
+.adm-inst-card {
+    background: #FFFFFF;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+    padding: 18px 20px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.adm-inst-card:hover {
+    border-color: var(--adm-navy);
+    box-shadow: var(--adm-shadow);
+}
+
+.adm-inst-monogram {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--adm-navy);
+    color: var(--adm-gold-bright);
+    display: inline-block;
+}
+
+/* ── Print Cleanliness ── */
+@media print {
+    .topbar, .main-nav, .adm-subnav, .site-footer, .no-print {
+        display: none !important;
+    }
+    .adm-page {
+        background: #FFFFFF !important;
+    }
+    .adm-card, .adm-score-hero {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+    }
+}

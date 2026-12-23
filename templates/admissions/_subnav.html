@@ -1,0 +1,21 @@
+<div class="adm-subnav no-print">
+    <div class="container">
+        <nav class="adm-subnav-inner" aria-label="Admissions section navigation">
+            <a href="{% url 'admissions_hub' %}" class="adm-subnav-link {% if admissions_tab == 'hub' %}active{% endif %}">
+                <i class="fa-solid fa-building-columns"></i> Overview
+            </a>
+            <a href="{% url 'aggregate_calculator' %}" class="adm-subnav-link {% if admissions_tab == 'calculator' %}active{% endif %}">
+                <i class="fa-solid fa-calculator"></i> Post-UTME Calculator
+            </a>
+            <a href="{% url 'eligibility_checker' %}" class="adm-subnav-link {% if admissions_tab == 'eligibility' %}active{% endif %}">
+                <i class="fa-solid fa-clipboard-check"></i> Course Requirements &amp; IBASS
+            </a>
+            <a href="{% url 'course_advisor' %}" class="adm-subnav-link {% if admissions_tab == 'advisor' %}active{% endif %}">
+                <i class="fa-solid fa-compass"></i> Course Advisor
+            </a>
+            <a href="{% url 'grading_systems' %}" class="adm-subnav-link {% if admissions_tab == 'grading' %}active{% endif %}">
+                <i class="fa-solid fa-scale-balanced"></i> Grading Systems &amp; CGPA
+            </a>
+        </nav>
+    </div>
+</div>

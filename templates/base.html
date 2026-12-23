@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ site_theme|default:'slate' }}">
 <head>
     <meta charset="utf-8">
     <title>{% block title %}LegitEdu Consults{% endblock %}</title>
@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="{% static 'css/legitedu.css' %}?v=4">
 
     {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}?v=1">
 </head>
 <body>
 
@@ -34,9 +35,14 @@
                     <a href="{% url 'home' %}#advertise" class="topbar-link">Advertise</a>
                     <a href="{% url 'contact' %}" class="topbar-link">Contact</a>
                     {% if user.is_authenticated %}
-                        <a href="{% url 'logout' %}" class="topbar-link">Logout</a>
+                        <a href="{% url 'student_dashboard' %}" class="topbar-link"><i class="fa-regular fa-user me-1"></i>{{ user.get_full_name|default:user.username }}</a>
+                        <form method="post" action="{% url 'logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="topbar-link border-0 bg-transparent p-0" style="cursor:pointer;">Sign Out</button>
+                        </form>
                     {% else %}
-                        <a href="{% url 'login' %}" class="topbar-link">Login</a>
+                        <a href="{% url 'login' %}" class="topbar-link">Sign In</a>
+                        <a href="{% url 'register' %}" class="topbar-link fw-semibold text-brand-accent">Create Account</a>
                     {% endif %}
                 </nav>
             </div>
@@ -57,7 +63,7 @@
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
             <img src="{% static 'img/legit-logo.jpg' %}" alt="LegitEdu logo" class="brand-icon">
-            <span class="brand-text" style="color:#ffff;">Legit<span style="color:#FCAF01;">Edu</span></span>
+            <span class="brand-text">Legit<span>Edu</span></span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
             <span class="navbar-toggler-icon"></span>
@@ -77,7 +83,7 @@
                 <li class="nav-item"><a class="nav-link" href="{% url 'scholarship_list' %}">Scholarship</a></li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="{% url 'classroom_hub' %}" data-bs-toggle="dropdown">
-                        <i class="fa-solid fa-laptop-code me-1" style="color:#FCAF01;"></i>Classroom &amp; CBT
+                        <i class="fa-solid fa-laptop-code me-1 text-brand-accent"></i>Classroom &amp; CBT
                     </a>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item fw-semibold" href="{% url 'classroom_hub' %}"><i class="fa-solid fa-house-laptop me-2 text-warning"></i>Classroom Hub</a></li>
@@ -87,11 +93,44 @@
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="{% url 'question_bank' %}"><i class="fa-solid fa-book-open-reader me-2"></i>Past Questions Bank</a></li>
                         <li><a class="dropdown-item" href="{% url 'classroom_analytics' %}"><i class="fa-solid fa-trophy me-2"></i>Results &amp; Leaderboard</a></li>
-                        <li><a class="dropdown-item" href="{% url 'question_upload_portal' %}"><i class="fa-solid fa-cloud-arrow-up me-2"></i>Upload Questions (PDF/CSV)</a></li>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="{% url 'admissions_hub' %}" data-bs-toggle="dropdown">
+                        Admissions
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item fw-semibold" href="{% url 'admissions_hub' %}"><i class="fa-solid fa-building-columns me-2 text-warning"></i>Admissions Hub</a></li>
+                        <li><a class="dropdown-item" href="{% url 'aggregate_calculator' %}"><i class="fa-solid fa-calculator me-2"></i>Post-UTME Calculator</a></li>
+                        <li><a class="dropdown-item" href="{% url 'eligibility_checker' %}"><i class="fa-solid fa-clipboard-check me-2"></i>Course Requirements &amp; IBASS</a></li>
+                        <li><a class="dropdown-item" href="{% url 'course_advisor' %}"><i class="fa-solid fa-compass me-2"></i>Course Advisor</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'grading_systems' %}"><i class="fa-solid fa-scale-balanced me-2"></i>Grading Systems &amp; CGPA</a></li>
                     </ul>
                 </li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'contact' %}">Contact</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
+                {% if user.is_authenticated %}
+                <li class="nav-item dropdown d-lg-none">
+                    <a class="nav-link dropdown-toggle" href="{% url 'student_dashboard' %}" data-bs-toggle="dropdown">
+                        <i class="fa-regular fa-user me-1 text-brand-accent"></i>{{ user.username }}
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item fw-semibold" href="{% url 'student_dashboard' %}"><i class="fa-solid fa-user-graduate me-2 text-warning"></i>Student Portal</a></li>
+                        <li><a class="dropdown-item" href="{% url 'classroom_analytics' %}"><i class="fa-solid fa-chart-simple me-2"></i>My CBT Progress</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{% url 'logout' %}" class="px-3 py-1">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Sign Out</button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item d-lg-none"><a class="nav-link" href="{% url 'login' %}">Sign In</a></li>
+                <li class="nav-item d-lg-none"><a class="nav-link text-brand-accent" href="{% url 'register' %}">Create Student Account</a></li>
+                {% endif %}
             </ul>
             <form class="d-none d-lg-flex search-form" action="{% url 'post_list' %}" method="get">
                 <input class="form-control" type="search" name="q" placeholder="Search..." value="{{ request.GET.q }}">
@@ -147,7 +186,10 @@
                 <ul class="footer-links">
                     <li><a href="{% url 'home' %}">Home</a></li>
                     <li><a href="{% url 'classroom_hub' %}">Classroom &amp; CBT</a></li>
-                    <li><a href="{% url 'jamb_exam_setup' %}">JAMB CBT Practice</a></li>
+                    <li><a href="{% url 'admissions_hub' %}">Admissions Hub</a></li>
+                    <li><a href="{% url 'aggregate_calculator' %}">Post-UTME Calculator</a></li>
+                    <li><a href="{% url 'eligibility_checker' %}">Course Requirements</a></li>
+                    <li><a href="{% url 'grading_systems' %}">Grading &amp; CGPA</a></li>
                     <li><a href="{% url 'post_list' %}">Blog</a></li>
                     <li><a href="{% url 'scholarship_list' %}">Scholarships</a></li>
                     <li><a href="{% url 'about' %}">About Us</a></li>

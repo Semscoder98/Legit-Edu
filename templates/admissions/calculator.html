@@ -1,0 +1,744 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if selected_institution %}{{ selected_institution.short_name }} Screening &amp; Post-UTME Aggregate Calculator{% else %}Post-UTME &amp; Screening Aggregate Calculator{% endif %} | LegitEdu{% endblock %}
+{% block meta_desc %}Calculate your official Nigerian university or polytechnic Post-UTME &amp; screening aggregate score institution by institution with merit cut-off analysis.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+{% include 'admissions/_subnav.html' %}
+
+<div class="adm-page">
+    <!-- Compact Institutional Header -->
+    <section class="adm-hero adm-hero--compact">
+        <div class="container">
+            <div class="adm-eyebrow">
+                <i class="fa-solid fa-calculator"></i> Institution-by-Institution Screening Calculator
+            </div>
+            <h1 id="heroTitle">{% if selected_institution %}{{ selected_institution.name }} ({{ selected_institution.short_name }}) Aggregate Calculator{% else %}Post-UTME &amp; Screening Aggregate Calculator{% endif %}</h1>
+            <p class="adm-hero-lead" id="heroFormula">
+                {% if selected_institution %}{{ selected_institution.formula_summary }}{% else %}Select your target Nigerian university or polytechnic below, enter your actual UTME, Post-UTME, and O'Level credentials, then compute your aggregate standing.{% endif %}
+            </p>
+        </div>
+    </section>
+
+    <section class="py-4 py-lg-5">
+        <div class="container">
+            <!-- Quick Institution Selector Strip with Live Filter -->
+            <div class="adm-card mb-4 py-3 px-4 no-print">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <span class="adm-section-eyebrow mb-0">Step 1 &mdash; Choose Institution</span>
+                        <span class="small text-muted ms-2">({{ institutions|length }} Nigerian institutions)</span>
+                    </div>
+                    <input type="search" id="instPillSearch" class="adm-input py-1 px-3" style="max-width: 240px; font-size: 13px;" placeholder="Filter institution or state...">
+                </div>
+                <div class="adm-inst-pills" id="institutionPills">
+                    {% for inst in institutions %}
+                    <button type="button"
+                            class="adm-inst-pill {% if selected_institution and inst.slug == selected_institution.slug %}active{% endif %}"
+                            data-slug="{{ inst.slug }}"
+                            data-search="{{ inst.short_name|lower }} {{ inst.name|lower }} {{ inst.state|lower }}">
+                        {{ inst.short_name }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Left Column: Structured Input Workbench -->
+                <div class="col-lg-7">
+                    <div class="adm-card mb-4">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Institution &amp; Programme</div>
+                                <h2 class="adm-card-title">Select School &amp; Course</h2>
+                            </div>
+                            <span class="adm-badge adm-badge--navy {% if not selected_institution %}d-none{% endif %}" id="screeningModeBadge">
+                                {% if selected_institution %}{{ selected_institution.get_screening_mode_display }}{% endif %}
+                            </span>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="instSelect" class="adm-label">Institution</label>
+                                <select id="instSelect" class="adm-select">
+                                    <option value="">-- Select an Institution --</option>
+                                    {% for inst in institutions %}
+                                    <option value="{{ inst.slug }}" {% if selected_institution and inst.slug == selected_institution.slug %}selected{% endif %}>
+                                        {{ inst.short_name }} — {{ inst.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="courseSelect" class="adm-label">Intended Programme <span class="text-muted fw-normal">(grouped by faculty)</span></label>
+                                <select id="courseSelect" class="adm-select" {% if not selected_institution %}disabled{% endif %}>
+                                    <option value="">{% if selected_institution %}-- Select a Programme (Optional) --{% else %}Choose an institution first{% endif %}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Course Info Bar -->
+                        <div id="courseInfoStrip" class="mt-3 p-3 rounded d-none" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border); font-size: 13px;"></div>
+                    </div>
+
+                    <!-- Step 2: Scores & O'Level -->
+                    <div class="adm-card mb-4" id="credentialsCard">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Step 2 &mdash; Candidate Credentials</div>
+                                <h2 class="adm-card-title">Enter Your Own Scores &amp; Grades</h2>
+                            </div>
+                            <button type="button" id="resetCalcBtn" class="btn btn-adm-secondary btn-sm py-1 px-2 no-print" style="font-size: 12px;">
+                                Clear Inputs
+                            </button>
+                        </div>
+
+                        <div id="selectInstPrompt" class="{% if selected_institution %}d-none{% endif %} p-4 text-center rounded" style="background: var(--adm-surface-alt); border: 1px dashed var(--adm-border-strong);">
+                            <div class="fw-semibold text-dark mb-1">Choose Your Target Institution First</div>
+                            <p class="small text-muted mb-0">Select any university or polytechnic above to load its exact screening formula, Post-UTME weight, and O'Level grade scale.</p>
+                        </div>
+
+                        <div id="credentialsFormBody" class="{% if not selected_institution %}d-none{% endif %}">
+                            <div id="calcValidationAlert" class="d-none small p-2 px-3 rounded mb-3" style="background: var(--adm-crimson-bg); border: 1px solid var(--adm-crimson-border); color: var(--adm-crimson-text);"></div>
+
+                            <div class="row g-3 mb-4">
+                                <!-- JAMB Score -->
+                                <div class="col-md-6">
+                                    <label for="jambInput" class="adm-label">
+                                        JAMB UTME Score <span class="text-muted fw-normal">(0 &ndash; 400)</span>
+                                    </label>
+                                    <input type="number" id="jambInput" class="adm-input adm-num fw-semibold" min="0" max="400" step="1" value="" placeholder="Enter your UTME score (e.g. 255)">
+                                    <div class="adm-help" id="jambHelp">Minimum cut-off: <strong id="minJambText" class="adm-num">{% if selected_institution %}{{ selected_institution.jamb_cutoff_general }}{% else %}&mdash;{% endif %}</strong></div>
+                                </div>
+
+                                <!-- Post-UTME Score (conditionally visible) -->
+                                <div class="col-md-6 d-none" id="putmeFieldGroup">
+                                    <label for="putmeInput" class="adm-label">
+                                        Post-UTME Score <span class="text-muted fw-normal" id="putmeScaleLabel">(0 &ndash; 100)</span>
+                                    </label>
+                                    <input type="number" id="putmeInput" class="adm-input adm-num fw-semibold" min="0" max="100" step="0.5" value="" placeholder="Enter your Post-UTME score">
+                                    <div class="adm-help" id="putmeHelp">Weighted at <strong id="putmeWeightText">30%</strong> of final aggregate.</div>
+                                </div>
+
+                                <!-- Sittings Control -->
+                                <div class="col-12">
+                                    <label class="adm-label">O'Level Result Sittings (WAEC / NECO / NABTEB)</label>
+                                    <div class="d-flex flex-wrap align-items-center gap-3">
+                                        <div class="adm-segmented" role="group" aria-label="Number of O'Level sittings">
+                                            <button type="button" class="adm-segmented-btn active" data-sittings="1">One Sitting</button>
+                                            <button type="button" class="adm-segmented-btn" data-sittings="2">Two Sittings</button>
+                                        </div>
+                                        <span class="small text-muted" id="sittingPolicyHint"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- O'Level Grades Grid (conditionally visible) -->
+                            <div id="olevelSection" class="d-none">
+                                <div class="d-flex justify-content-between align-items-center mb-2 pt-3 border-top">
+                                    <div>
+                                        <label class="adm-label mb-0">Your 5 Relevant O'Level Subjects &amp; Grades</label>
+                                        <div class="adm-help mt-0">Choose each subject and your actual WAEC/NECO/NABTEB grade.</div>
+                                    </div>
+                                    <span class="adm-badge adm-badge--gold adm-num" id="olevelWeightBadge">Weight: 50%</span>
+                                </div>
+
+                                <div id="olevelRowsContainer" class="mt-3"></div>
+                            </div>
+
+                            <!-- Notice when institution doesn't score O-level -->
+                            <div id="noOlevelNotice" class="d-none p-3 rounded mt-2" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border); font-size: 13px; color: var(--adm-muted);">
+                                <i class="fa-solid fa-circle-info me-2 text-dark"></i>
+                                <span>This institution uses O'Level results strictly as admission prerequisites (5 credits) and does not assign numerical points to O'Level grades inside the aggregate score.</span>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center no-print">
+                                <button type="button" id="calculateBtn" class="btn btn-adm-primary px-4">
+                                    Compute Aggregate Score
+                                </button>
+                                <a id="checkEligLink" href="{% url 'eligibility_checker' %}" class="small fw-semibold" style="color: var(--adm-navy);">
+                                    Verify Subject Combination in IBASS Checker <i class="fa-solid fa-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Official Institutional Formula Reference -->
+                    <div class="adm-card {% if not selected_institution %}d-none{% endif %}" id="formulaRefCard">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Official Methodology</div>
+                                <h2 class="adm-card-title" id="formulaCardTitle">Screening Formula &amp; Point Scale</h2>
+                            </div>
+                        </div>
+                        <p class="small mb-3" id="formulaNotesText" style="line-height: 1.65;"></p>
+                        <div id="olevelScaleTableWrap">
+                            <div class="small fw-semibold text-dark mb-2">Institutional O'Level Grade Point Scale</div>
+                            <div class="table-responsive">
+                                <table class="adm-table" id="olevelScaleTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Grade</th>
+                                            <th>A1</th>
+                                            <th>B2</th>
+                                            <th>B3</th>
+                                            <th>C4</th>
+                                            <th>C5</th>
+                                            <th>C6</th>
+                                            <th>D7–F9</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr id="olevelScaleRow"></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Sticky Analytical Summary -->
+                <div class="col-lg-5">
+                    <div class="adm-sticky-panel">
+                        <!-- Aggregate Score Card -->
+                        <div class="adm-score-hero mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="adm-score-label" id="summaryInstLabel">SCREENING AGGREGATE</div>
+                                    <div class="adm-score-value adm-num" id="totalScoreDisplay">&mdash;<span>%</span></div>
+                                </div>
+                                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-light no-print" style="font-size: 12px; opacity: 0.85;">
+                                    <i class="fa-solid fa-print me-1"></i> Print
+                                </button>
+                            </div>
+                            <div class="small" style="color: rgba(255,255,255,0.75);" id="summaryCourseLabel">Enter your scores and click Compute Aggregate Score</div>
+
+                            <div class="adm-benchmark-bar" title="Aggregate score progress">
+                                <div class="adm-benchmark-fill" id="scoreBarFill" style="width: 0%;"></div>
+                                <div class="adm-benchmark-marker d-none" id="meritMarker" title="Merit Cut-Off"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small adm-num" style="font-size: 11.5px; color: rgba(255,255,255,0.65);">
+                                <span>0%</span>
+                                <span id="benchmarkLegend">Out of 100%</span>
+                                <span>100%</span>
+                            </div>
+                        </div>
+
+                        <!-- Verdict & Warnings Card -->
+                        <div class="adm-card mb-3">
+                            <div id="verdictBox" class="adm-verdict-box adm-verdict-box--navy mb-3">
+                                <div class="fw-bold mb-1" id="verdictLabel" style="font-size: 14px;">Awaiting Your Credentials</div>
+                                <div class="small" id="verdictDetail" style="line-height: 1.55;">Choose your institution and programme, enter your UTME score, Post-UTME score (if applicable), and O'Level grades, then click <strong>Compute Aggregate Score</strong>.</div>
+                            </div>
+
+                            <div id="warningsContainer" class="d-none mb-3"></div>
+
+                            <div id="breakdownWrap" class="d-none">
+                                <div class="small fw-semibold text-uppercase text-muted mb-2" style="letter-spacing: 0.8px; font-size: 11px;">Score Breakdown</div>
+                                <div id="breakdownList"></div>
+                            </div>
+
+                            <!-- Cut-off Benchmarks Grid -->
+                            <div id="benchmarkGrid" class="row g-2 mt-3 pt-3 border-top d-none">
+                                <div class="col-6">
+                                    <div class="p-2 rounded text-center" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border);">
+                                        <div class="small text-muted" style="font-size: 11px;">Merit Cut-Off</div>
+                                        <div class="fw-bold adm-num text-dark" id="meritCutoffVal">--</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 rounded text-center" style="background: var(--adm-surface-alt); border: 1px solid var(--adm-border);">
+                                        <div class="small text-muted" style="font-size: 11px;">Catchment / ELDS</div>
+                                        <div class="fw-bold adm-num text-dark" id="catchmentCutoffVal">--</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Helpful Next Actions -->
+                        <div class="adm-card py-3 px-4 no-print">
+                            <div class="small fw-semibold text-dark mb-2">Related Advisory Tools</div>
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'course_advisor' %}" class="btn btn-adm-secondary btn-sm text-start d-flex justify-content-between align-items-center">
+                                    <span><i class="fa-solid fa-compass me-2 text-muted"></i>Explore Courses Matching My Score</span>
+                                    <i class="fa-solid fa-chevron-right small"></i>
+                                </a>
+                                <a href="{% url 'exam_type_setup' 'post-utme' %}" class="btn btn-adm-secondary btn-sm text-start d-flex justify-content-between align-items-center">
+                                    <span><i class="fa-solid fa-laptop-file me-2 text-muted"></i>Practice Post-UTME CBT Questions</span>
+                                    <i class="fa-solid fa-chevron-right small"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    let currentInst = {{ selected_inst_json|safe }};
+    let currentOfferings = {{ offerings_json|safe }};
+    let currentSittings = 1;
+    const allGrades = ['A1', 'B2', 'B3', 'C4', 'C5', 'C6', 'D7', 'E8', 'F9'];
+    const standardSubjects = [
+        'English Language', 'Mathematics', 'Physics', 'Chemistry', 'Biology',
+        'Further Mathematics', 'Economics', 'Government', 'Literature in English',
+        'CRS / IRS', 'Geography', 'Commerce', 'Financial Accounting',
+        'Agricultural Science', 'Civic Education', 'Computer Studies',
+        'Data Processing', 'Technical Drawing', 'Fine Art / Visual Arts', 'History', 'French'
+    ];
+    let olevelState = [
+        { subject: '', grade: '' },
+        { subject: '', grade: '' },
+        { subject: '', grade: '' },
+        { subject: '', grade: '' },
+        { subject: '', grade: '' }
+    ];
+
+    const instSelect = document.getElementById('instSelect');
+    const courseSelect = document.getElementById('courseSelect');
+    const jambInput = document.getElementById('jambInput');
+    const putmeInput = document.getElementById('putmeInput');
+    const putmeFieldGroup = document.getElementById('putmeFieldGroup');
+    const olevelSection = document.getElementById('olevelSection');
+    const noOlevelNotice = document.getElementById('noOlevelNotice');
+    const olevelRowsContainer = document.getElementById('olevelRowsContainer');
+    const validationAlert = document.getElementById('calcValidationAlert');
+
+    function showValidation(msg) {
+        if (!msg) {
+            validationAlert.classList.add('d-none');
+            validationAlert.textContent = '';
+            return;
+        }
+        validationAlert.textContent = msg;
+        validationAlert.classList.remove('d-none');
+    }
+
+    function resetResultDisplay() {
+        document.getElementById('totalScoreDisplay').innerHTML = '&mdash;<span>%</span>';
+        document.getElementById('scoreBarFill').style.width = '0%';
+        document.getElementById('meritMarker').classList.add('d-none');
+        document.getElementById('benchmarkGrid').classList.add('d-none');
+        document.getElementById('breakdownWrap').classList.add('d-none');
+        document.getElementById('warningsContainer').classList.add('d-none');
+        document.getElementById('benchmarkLegend').textContent = 'Out of 100%';
+        document.getElementById('summaryCourseLabel').textContent = currentInst
+            ? `Enter your scores for ${currentInst.short_name} and click Compute Aggregate Score`
+            : 'Enter your scores and click Compute Aggregate Score';
+        const vBox = document.getElementById('verdictBox');
+        vBox.className = 'adm-verdict-box adm-verdict-box--navy mb-3';
+        document.getElementById('verdictLabel').textContent = 'Awaiting Your Credentials';
+        document.getElementById('verdictDetail').innerHTML = 'Enter your actual UTME score, Post-UTME score (if applicable), and O\'Level grades, then click <strong>Compute Aggregate Score</strong>.';
+    }
+
+    function renderOlevelRows() {
+        const count = (currentInst && currentInst.olevel_subjects_counted) || 5;
+        while (olevelState.length < count) {
+            olevelState.push({ subject: '', grade: '' });
+        }
+        olevelRowsContainer.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+            const row = document.createElement('div');
+            row.className = 'adm-olevel-row adm-olevel-row--compact';
+
+            const subjSel = document.createElement('select');
+            subjSel.className = 'adm-select py-2';
+            const phSubj = document.createElement('option');
+            phSubj.value = '';
+            phSubj.textContent = `-- Select Subject ${i + 1} --`;
+            subjSel.appendChild(phSubj);
+
+            standardSubjects.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                if (olevelState[i].subject === s) opt.selected = true;
+                subjSel.appendChild(opt);
+            });
+            subjSel.addEventListener('change', (e) => {
+                olevelState[i].subject = e.target.value;
+            });
+
+            const gradeSel = document.createElement('select');
+            gradeSel.className = 'adm-select py-2 adm-num fw-semibold';
+            const phGrade = document.createElement('option');
+            phGrade.value = '';
+            phGrade.textContent = 'Select grade';
+            gradeSel.appendChild(phGrade);
+
+            allGrades.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g;
+                const pts = currentInst && currentInst.olevel_scale && currentInst.olevel_scale[g] !== undefined
+                    ? ` (${currentInst.olevel_scale[g]}pt)` : '';
+                opt.textContent = g + pts;
+                if (olevelState[i].grade === g) opt.selected = true;
+                gradeSel.appendChild(opt);
+            });
+            gradeSel.addEventListener('change', (e) => {
+                olevelState[i].grade = e.target.value;
+            });
+
+            row.appendChild(subjSel);
+            row.appendChild(gradeSel);
+            olevelRowsContainer.appendChild(row);
+        }
+    }
+
+    function populateGroupedCourses(offerings, preserveCourseSlug = '') {
+        courseSelect.disabled = false;
+        courseSelect.innerHTML = `<option value="">Select programme (${offerings.length} offered)</option>`;
+
+        const grouped = {};
+        offerings.forEach(off => {
+            const fac = off.faculty || 'Other Programmes';
+            if (!grouped[fac]) grouped[fac] = [];
+            grouped[fac].push(off);
+        });
+
+        Object.keys(grouped).forEach(facName => {
+            const og = document.createElement('optgroup');
+            og.label = facName;
+            grouped[facName].forEach(off => {
+                const opt = document.createElement('option');
+                opt.value = off.course_slug;
+                opt.textContent = off.merit_cutoff
+                    ? `${off.course_name} (Merit: ${off.merit_cutoff.toFixed(1)}%)`
+                    : off.course_name;
+                if (preserveCourseSlug && off.course_slug === preserveCourseSlug) {
+                    opt.selected = true;
+                }
+                og.appendChild(opt);
+            });
+            courseSelect.appendChild(og);
+        });
+    }
+
+    function applyInstitutionUI(inst, offerings, preserveCourseSlug = '') {
+        currentInst = inst;
+        currentOfferings = offerings || [];
+        showValidation('');
+
+        if (!inst) {
+            document.getElementById('selectInstPrompt').classList.remove('d-none');
+            document.getElementById('credentialsFormBody').classList.add('d-none');
+            document.getElementById('formulaRefCard').classList.add('d-none');
+            document.getElementById('screeningModeBadge').classList.add('d-none');
+            courseSelect.disabled = true;
+            courseSelect.innerHTML = '<option value="">Choose an institution first</option>';
+            resetResultDisplay();
+            return;
+        }
+
+        document.getElementById('selectInstPrompt').classList.add('d-none');
+        document.getElementById('credentialsFormBody').classList.remove('d-none');
+        document.getElementById('formulaRefCard').classList.remove('d-none');
+        document.getElementById('screeningModeBadge').classList.remove('d-none');
+
+        document.title = `${inst.short_name} Screening & Post-UTME Aggregate Calculator | LegitEdu`;
+        document.getElementById('heroTitle').textContent = `${inst.name} (${inst.short_name}) Aggregate Calculator`;
+        document.getElementById('heroFormula').textContent = inst.formula_summary;
+        document.getElementById('screeningModeBadge').textContent = inst.screening_mode_label;
+        document.getElementById('minJambText').textContent = inst.jamb_cutoff_general;
+        document.getElementById('sittingPolicyHint').textContent = inst.two_sitting_policy || '';
+        document.getElementById('formulaCardTitle').textContent = `${inst.short_name} Screening Formula & Grade Scale`;
+        document.getElementById('formulaNotesText').textContent = inst.formula_notes || inst.formula_summary;
+        document.getElementById('summaryInstLabel').textContent = `${inst.short_name} SCREENING AGGREGATE`;
+
+        document.querySelectorAll('.adm-inst-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.slug === inst.slug);
+        });
+        instSelect.value = inst.slug;
+
+        // Post-UTME Field visibility & scaling (NEVER pre-fill score)
+        if (inst.requires_putme) {
+            putmeFieldGroup.classList.remove('d-none');
+            const maxRaw = inst.putme_max_raw || 100;
+            putmeInput.max = maxRaw;
+            putmeInput.placeholder = `Enter score (0 – ${maxRaw})`;
+            document.getElementById('putmeScaleLabel').textContent = `(0 – ${maxRaw})`;
+            document.getElementById('putmeWeightText').textContent = `${inst.putme_weight}%`;
+            if (putmeInput.value && parseFloat(putmeInput.value) > maxRaw) {
+                putmeInput.value = '';
+            }
+        } else {
+            putmeFieldGroup.classList.add('d-none');
+            putmeInput.value = '';
+        }
+
+        // O'Level section visibility
+        const scaleWrap = document.getElementById('olevelScaleTableWrap');
+        if (inst.scores_olevel) {
+            olevelSection.classList.remove('d-none');
+            noOlevelNotice.classList.add('d-none');
+            scaleWrap.classList.remove('d-none');
+            document.getElementById('olevelWeightBadge').textContent = `Weight: ${inst.olevel_weight}%`;
+            const scale = inst.olevel_scale || {};
+            document.getElementById('olevelScaleRow').innerHTML = `
+                <td class="fw-semibold text-dark">Points</td>
+                <td class="adm-num fw-semibold">${scale.A1 ?? 0}</td>
+                <td class="adm-num">${scale.B2 ?? 0}</td>
+                <td class="adm-num">${scale.B3 ?? 0}</td>
+                <td class="adm-num">${scale.C4 ?? 0}</td>
+                <td class="adm-num">${scale.C5 ?? 0}</td>
+                <td class="adm-num">${scale.C6 ?? 0}</td>
+                <td class="adm-num text-muted">0</td>
+            `;
+            renderOlevelRows();
+        } else {
+            olevelSection.classList.add('d-none');
+            noOlevelNotice.classList.remove('d-none');
+            scaleWrap.classList.add('d-none');
+        }
+
+        populateGroupedCourses(currentOfferings, preserveCourseSlug);
+        updateCourseSelectionUI();
+        resetResultDisplay();
+    }
+
+    function updateCourseSelectionUI() {
+        const slug = courseSelect.value;
+        const off = currentOfferings.find(o => o.course_slug === slug);
+        const strip = document.getElementById('courseInfoStrip');
+        const eligLink = document.getElementById('checkEligLink');
+
+        if (off) {
+            strip.classList.remove('d-none');
+            let html = `<div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
+                <div><strong style="color:var(--adm-navy);">${off.course_name}</strong> <span class="text-muted">(${off.degree})</span></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="adm-badge adm-badge--navy adm-num">Min UTME: ${off.min_jamb}</span>
+                    <span class="adm-badge adm-badge--slate">Max ${off.max_sittings} Sitting${off.max_sittings > 1 ? 's' : ''}</span>
+                </div>
+            </div>`;
+            if (off.special_olevel_note || off.special_utme_note) {
+                html += `<div class="mt-2 pt-2 border-top small text-muted">${off.special_utme_note || ''} ${off.special_olevel_note || ''}</div>`;
+            }
+            strip.innerHTML = html;
+            document.getElementById('minJambText').textContent = off.min_jamb;
+
+            // Helpful: suggest subject names if user hasn't picked them yet, but NEVER pre-fill grades
+            if (off.recommended_subjects && off.recommended_subjects.length) {
+                off.recommended_subjects.slice(0, 5).forEach((subj, idx) => {
+                    if (olevelState[idx] && !olevelState[idx].subject) {
+                        olevelState[idx].subject = subj;
+                    }
+                });
+                if (currentInst && currentInst.scores_olevel) renderOlevelRows();
+            }
+
+            eligLink.href = `{% url 'eligibility_checker' %}?institution=${encodeURIComponent(currentInst.slug)}&course=${encodeURIComponent(off.course_slug)}`;
+        } else {
+            strip.classList.add('d-none');
+            if (currentInst) {
+                document.getElementById('minJambText').textContent = currentInst.jamb_cutoff_general;
+                eligLink.href = `{% url 'eligibility_checker' %}?institution=${encodeURIComponent(currentInst.slug)}`;
+            }
+        }
+    }
+
+    async function loadInstitution(slug) {
+        if (!slug) {
+            applyInstitutionUI(null, []);
+            return;
+        }
+        try {
+            const res = await fetch(`/admissions/api/institution/${encodeURIComponent(slug)}/offerings/`);
+            if (!res.ok) return;
+            const data = await res.json();
+            window.history.replaceState({}, '', `/admissions/calculator/${slug}/`);
+            applyInstitutionUI(data.institution, data.offerings);
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function runCalculation() {
+        showValidation('');
+        if (!currentInst) {
+            showValidation('Please select an institution first.');
+            return;
+        }
+        const jambVal = jambInput.value.trim();
+        if (jambVal === '' || isNaN(parseFloat(jambVal)) || parseFloat(jambVal) < 0 || parseFloat(jambVal) > 400) {
+            showValidation('Please enter a valid JAMB UTME score between 0 and 400.');
+            jambInput.focus();
+            return;
+        }
+
+        let putmeVal = 0;
+        if (currentInst.requires_putme) {
+            const rawP = putmeInput.value.trim();
+            const maxP = currentInst.putme_max_raw || 100;
+            if (rawP === '' || isNaN(parseFloat(rawP)) || parseFloat(rawP) < 0 || parseFloat(rawP) > maxP) {
+                showValidation(`Please enter your Post-UTME score between 0 and ${maxP}.`);
+                putmeInput.focus();
+                return;
+            }
+            putmeVal = parseFloat(rawP);
+        }
+
+        let gradesPayload = [];
+        if (currentInst.scores_olevel) {
+            const count = currentInst.olevel_subjects_counted || 5;
+            const slice = olevelState.slice(0, count);
+            const missingGrade = slice.some(item => !item.grade);
+            if (missingGrade) {
+                showValidation(`Please select your O'Level grade for all ${count} relevant subjects.`);
+                return;
+            }
+            gradesPayload = slice.map((item, idx) => ({
+                subject: item.subject || `Subject ${idx + 1}`,
+                grade: item.grade
+            }));
+        }
+
+        const payload = {
+            institution_slug: currentInst.slug,
+            course_slug: courseSelect.value || '',
+            jamb_score: parseFloat(jambVal),
+            putme_score: putmeVal,
+            sittings: currentSittings,
+            olevel_grades: gradesPayload
+        };
+
+        try {
+            const res = await fetch('{% url "api_calculate_aggregate" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            renderResult(data);
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function renderResult(data) {
+        const score = Number(data.total_aggregate || 0);
+        document.getElementById('totalScoreDisplay').innerHTML = `${score.toFixed(2)}<span>%</span>`;
+        document.getElementById('scoreBarFill').style.width = `${Math.max(0, Math.min(100, score))}%`;
+        document.getElementById('summaryCourseLabel').textContent = data.course_name
+            ? `${data.course_name} • ${data.institution.short_name}`
+            : `${data.institution.name} (General Screening)`;
+
+        const bm = data.benchmarks || {};
+        const marker = document.getElementById('meritMarker');
+        const bmGrid = document.getElementById('benchmarkGrid');
+        const legend = document.getElementById('benchmarkLegend');
+
+        if (bm.merit_cutoff !== null && bm.merit_cutoff !== undefined) {
+            marker.classList.remove('d-none');
+            marker.style.left = `${Math.max(0, Math.min(100, bm.merit_cutoff))}%`;
+            bmGrid.classList.remove('d-none');
+            document.getElementById('meritCutoffVal').textContent = `${bm.merit_cutoff.toFixed(2)}%`;
+            document.getElementById('catchmentCutoffVal').textContent = bm.catchment_cutoff
+                ? `${bm.catchment_cutoff.toFixed(2)}%` : 'N/A';
+            const delta = bm.margin_from_merit;
+            legend.textContent = delta >= 0
+                ? `+${delta.toFixed(2)} pts above merit (${bm.merit_cutoff.toFixed(1)}%)`
+                : `${delta.toFixed(2)} pts vs merit (${bm.merit_cutoff.toFixed(1)}%)`;
+        } else {
+            marker.classList.add('d-none');
+            bmGrid.classList.add('d-none');
+            legend.textContent = 'Out of 100%';
+        }
+
+        const vBox = document.getElementById('verdictBox');
+        const tone = data.verdict?.tone || 'navy';
+        vBox.className = `adm-verdict-box adm-verdict-box--${tone} mb-3`;
+        document.getElementById('verdictLabel').textContent = data.verdict?.label || 'Computed';
+        document.getElementById('verdictDetail').textContent = data.verdict?.detail || '';
+
+        const warnBox = document.getElementById('warningsContainer');
+        if (data.warnings && data.warnings.length) {
+            warnBox.classList.remove('d-none');
+            warnBox.innerHTML = data.warnings.map(w => `
+                <div class="small p-2 px-3 rounded mb-2" style="background: var(--adm-crimson-bg); border: 1px solid var(--adm-crimson-border); color: var(--adm-crimson-text);">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> ${w}
+                </div>
+            `).join('');
+        } else {
+            warnBox.classList.add('d-none');
+            warnBox.innerHTML = '';
+        }
+
+        document.getElementById('breakdownWrap').classList.remove('d-none');
+        const list = document.getElementById('breakdownList');
+        list.innerHTML = (data.steps || []).map(step => `
+            <div class="adm-breakdown-row">
+                <div>
+                    <div class="fw-semibold text-dark">${step.label}</div>
+                    <div class="small text-muted" style="font-size:12px;">${step.formula}</div>
+                </div>
+                <div class="adm-num fw-bold text-end" style="color: var(--adm-navy);">
+                    ${step.score >= 0 && step.max === 0 ? '+' : ''}${Number(step.score).toFixed(2)}${step.max > 0 ? `<span class="text-muted fw-normal"> / ${step.max}</span>` : ''}
+                </div>
+            </div>
+        `).join('') + `
+            <div class="adm-breakdown-row" style="border-top: 2px solid var(--adm-navy); margin-top: 4px; padding-top: 12px;">
+                <div class="fw-bold" style="color: var(--adm-navy);">Total Screening Aggregate</div>
+                <div class="adm-num fw-bold" style="font-size: 16px; color: var(--adm-navy);">${score.toFixed(2)}%</div>
+            </div>
+        `;
+    }
+
+    // Event bindings
+    instSelect.addEventListener('change', (e) => loadInstitution(e.target.value));
+    document.querySelectorAll('.adm-inst-pill').forEach(btn => {
+        btn.addEventListener('click', () => loadInstitution(btn.dataset.slug));
+    });
+    document.getElementById('instPillSearch').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.adm-inst-pill').forEach(btn => {
+            const hay = btn.dataset.search || '';
+            btn.classList.toggle('d-none', Boolean(q) && !hay.includes(q));
+        });
+    });
+
+    courseSelect.addEventListener('change', () => {
+        updateCourseSelectionUI();
+    });
+
+    document.getElementById('calculateBtn').addEventListener('click', runCalculation);
+
+    document.querySelectorAll('[data-sittings]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentSittings = parseInt(btn.dataset.sittings, 10);
+            document.querySelectorAll('[data-sittings]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+
+    document.getElementById('resetCalcBtn').addEventListener('click', () => {
+        jambInput.value = '';
+        putmeInput.value = '';
+        currentSittings = 1;
+        document.querySelectorAll('[data-sittings]').forEach(b => b.classList.toggle('active', b.dataset.sittings === '1'));
+        olevelState = olevelState.map(() => ({ subject: '', grade: '' }));
+        if (currentInst && currentInst.scores_olevel) renderOlevelRows();
+        showValidation('');
+        resetResultDisplay();
+    });
+
+    // Initial state: never pre-fill scores or auto-run calculation
+    applyInstitutionUI(currentInst, currentOfferings, '{{ initial_course_slug|escapejs }}');
+})();
+</script>
+{% endblock %}

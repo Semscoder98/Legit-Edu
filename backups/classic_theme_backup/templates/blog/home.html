@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}LegitEdu Consults — Nigeria Education News, JAMB & Scholarships{% endblock %}
+
+{% block content %}
+{% if featured %}
+<section class="hero-grid news-hero-carousel">
+    <div class="container-fluid px-0">
+        <div class="row g-0">
+            <div class="col-lg-7">
+                <div id="homeNewsCarousel" class="carousel slide h-100" data-bs-ride="carousel">
+                    <div class="carousel-indicators custom-indicators">
+                        {% for post in featured|slice:":3" %}
+                        <button type="button" data-bs-target="#homeNewsCarousel" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-label="Slide {{ forloop.counter }}"></button>
+                        {% endfor %}
+                    </div>
+                    <div class="carousel-inner h-100">
+                        {% for post in featured|slice:":3" %}
+                        <div class="carousel-item h-100 {% if forloop.first %}active{% endif %}">
+                            <a href="{% url 'post_detail' post.slug %}" class="hero-main d-block position-relative overflow-hidden">
+                                {% if post.cover_image %}<img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="hero-img">{% else %}<div class="hero-img placeholder-img"></div>{% endif %}
+                                <div class="hero-overlay">
+                                    {% if post.category %}<span class="cat-badge">{{ post.category.name }}</span>{% endif %}
+                                    <h1 class="hero-title">{{ post.title }}</h1>
+                                    <p class="hero-meta"><i class="fa-regular fa-clock me-1"></i>{{ post.published_at|date:"N j, Y" }}</p>
+                                </div>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-0 h-100">
+                    {% for post in featured|slice:"1:5" %}
+                    <div class="col-6">
+                        <a href="{% url 'post_detail' post.slug %}" class="hero-sub d-block position-relative overflow-hidden">
+                            {% if post.cover_image %}<img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="hero-img">{% else %}<div class="hero-img placeholder-img"></div>{% endif %}
+                            <div class="hero-overlay small-overlay">
+                                {% if post.category %}<span class="cat-badge cat-badge-sm">{{ post.category.name }}</span>{% endif %}
+                                <h6 class="hero-sub-title">{{ post.title|truncatechars:70 }}</h6>
+                            </div>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if breaking %}
+<div class="breaking-bar">
+    <div class="container">
+        <div class="d-flex align-items-center">
+            <span class="breaking-label">Breaking News</span>
+            <div class="ticker-wrapper">
+                <div class="ticker-track">
+                    {% for post in breaking %}<a href="{% url 'post_detail' post.slug %}" class="ticker-item">{{ post.title }}</a><span class="ticker-sep">•</span>{% endfor %}
+                    {% for post in breaking %}<a href="{% url 'post_detail' post.slug %}" class="ticker-item">{{ post.title }}</a><span class="ticker-sep">•</span>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="container py-5">
+    <!-- LegitEdu Classroom & CBT Quick-Launch Banner -->
+    <div class="p-4 mb-5 rounded-3 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #00091f 0%, #000E35 60%, #0c225a 100%); box-shadow: 0 10px 30px rgba(0,14,53,.14); border-left: 5px solid #FCAF01;">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-warning text-dark fw-bold mb-2"><i class="fa-solid fa-bolt me-1"></i>NEW • LEGIT EDU CLASSROOM</span>
+                <h3 class="text-white mb-1">Practice JAMB, WAEC, NECO &amp; Post-UTME CBT Online</h3>
+                <p class="mb-0 small" style="color: rgba(255,255,255,.82);">Take realistic 4-subject timed JAMB mock exams, study verified past questions with explanations, and track your scores on the leaderboard.</p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary fw-bold"><i class="fa-solid fa-play me-1"></i> JAMB CBT</a>
+                    <a href="{% url 'cbt_exam_setup' %}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center">Practice CBT</a>
+                    <a href="{% url 'question_bank' %}" class="btn btn-outline-warning btn-sm d-inline-flex align-items-center">Past Questions</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Institutional Admissions & Advisory Strip -->
+    <div class="p-4 mb-5 rounded-3 bg-white border" style="border-color: #E2E8F0 !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <div class="text-uppercase fw-semibold mb-1" style="font-size: 11px; letter-spacing: 0.9px; color: #9A6B00;">Admissions &amp; Academic Advisory</div>
+                <h4 class="mb-1" style="color: #000E35;">Post-UTME Calculators, Course Requirements &amp; Grading Systems</h4>
+                <p class="mb-0 small text-muted">Compute institution-specific screening aggregates (LASU, UNILAG, OAU, UI, LASUSTECH &amp; more), audit IBASS eligibility, discover matching courses, and calculate 5.0 / 4.0 CGPA.</p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a href="{% url 'aggregate_calculator' %}" class="btn btn-dark btn-sm px-3 py-2 fw-semibold" style="background:#000E35; border-color:#000E35;">Post-UTME Calculator</a>
+                    <a href="{% url 'eligibility_checker' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">Eligibility Checker</a>
+                    <a href="{% url 'course_advisor' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">Course Advisor</a>
+                    <a href="{% url 'grading_systems' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">Grading &amp; CGPA</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="section-header mb-4">
+                <h2 class="section-title">Latest News</h2>
+                <a href="{% url 'post_list' %}" class="view-all">View All <i class="fa fa-arrow-right"></i></a>
+            </div>
+            <div class="row g-4">
+                {% for post in latest %}
+                <div class="col-md-6">
+                    <article class="post-card">
+                        <a href="{% url 'post_detail' post.slug %}" class="post-card-img-wrap">
+                            {% if post.cover_image %}<img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="post-card-img">{% else %}<div class="post-card-img placeholder-img"></div>{% endif %}
+                            {% if post.category %}<span class="card-cat">{{ post.category.name }}</span>{% endif %}
+                        </a>
+                        <div class="post-card-body">
+                            <a href="{% url 'post_detail' post.slug %}" class="post-card-title">{{ post.title }}</a>
+                            <p class="post-card-excerpt">{{ post.excerpt|default:post.body|striptags|truncatechars:100 }}</p>
+                            <div class="post-card-author-row">
+    <div class="post-card-author">
+        {% if post.author.profile.photo %}
+        <img src="{{ post.author.profile.photo.url }}" alt="{{ post.author.get_full_name|default:post.author.username }}">
+        {% else %}
+        <span class="author-avatar-fallback"><i class="fa fa-user"></i></span>
+        {% endif %}
+        <span>{{ post.author.get_full_name|default:post.author.username }}</span>
+    </div>
+    <div class="post-card-stats">
+        <span><i class="fa-regular fa-eye"></i> {{ post.views }}</span>
+        <span><i class="fa-regular fa-comment"></i> {{ post.comments.count }}</span>
+    </div>
+</div>
+                        </div>
+                    </article>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-5"><p class="text-muted">No posts yet. Check back soon!</p></div>
+                {% endfor %}
+            </div>
+
+            {% if thumbnail_posts %}
+            <div class="section-header mt-5 mb-4">
+                <h2 class="section-title">More Updates</h2>
+            </div>
+            <div class="row g-3 mini-post-grid">
+                {% for post in thumbnail_posts %}
+                <div class="col-md-6">
+                    <a href="{% url 'post_detail' post.slug %}" class="mini-post d-flex gap-3 align-items-center">
+                        {% if post.cover_image %}<img src="{{ post.cover_image.url }}" alt="{{ post.title }}">{% else %}<div class="mini-thumb placeholder-img"></div>{% endif %}
+                        <div>
+                            {% if post.category %}<span class="mini-cat">{{ post.category.name }}</span>{% endif %}
+                            <h6>{{ post.title|truncatechars:75 }}</h6>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        <aside class="col-lg-4">
+            {% include 'includes/sidebar.html' %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

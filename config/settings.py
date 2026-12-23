@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'blog',
     'scholarship',
     'classroom',
+    'admissions',
 ]
 
 MIDDLEWARE = [
@@ -107,6 +108,11 @@ EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=False, cast=bool)
 
+
+# Site Color Theme Toggle (1-line reversible):
+#   'slate'   -> Mature Deep Slate Navy (#123C52) & Warm Amber Gold (#D99B26)
+#   'classic' -> Original Midnight Navy (#000E35) & Bright Gold (#FCAF01)
+SITE_THEME = config('SITE_THEME', default='slate')
 
 # Production safety toggles. Keep DEBUG=True locally; set DEBUG=False on hosting.
 SECURE_BROWSER_XSS_FILTER = True

@@ -1,26 +1,213 @@
 {% extends 'base.html' %}
-{% block title %}Register — LegitEdu{% endblock %}
+{% load static %}
+
+{% block title %}Student Registration — Create Free LegitEdu Account{% endblock %}
+{% block meta_desc %}Create a free LegitEdu student account to practice JAMB, WAEC, NECO, and Post-UTME CBT exams and track your subject mastery over time.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+<style>
+.auth-shell {
+    background: var(--adm-bg);
+    min-height: calc(100vh - 180px);
+    padding: 44px 0 64px;
+}
+.auth-split {
+    background: #FFFFFF;
+    border: 1px solid var(--adm-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 34px rgba(0, 14, 53, 0.08);
+}
+.auth-aside {
+    background-color: var(--adm-navy);
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 36px 36px;
+    color: #FFFFFF;
+    padding: 42px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    border-right: 3px solid var(--adm-gold-bright);
+}
+.auth-aside h2 {
+    color: #FFFFFF;
+    font-size: 1.65rem;
+    line-height: 1.25;
+    margin-bottom: 14px;
+}
+.auth-feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 22px 0 0;
+}
+.auth-feature-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 15px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.5;
+}
+.auth-feature-list i {
+    color: var(--adm-gold-bright);
+    margin-top: 3px;
+    font-size: 13.5px;
+    flex-shrink: 0;
+}
+.auth-form-pane {
+    padding: 38px 38px;
+}
+@media (max-width: 767px) {
+    .auth-form-pane { padding: 26px 20px; }
+    .auth-aside { padding: 26px 20px; border-right: none; border-bottom: 3px solid var(--adm-gold-bright); }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="auth-card">
-                <h2 class="auth-title mb-1">Create Account</h2>
-                <p class="text-muted mb-4">Join LegitEdu — free forever</p>
-                <form method="post">
-                    {% csrf_token %}
-                    {% for field in form %}
-                    <div class="mb-3">
-                        <label class="form-label fw-medium">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
-                        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors }}</div>{% endif %}
+<div class="auth-shell">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-11 col-xl-10">
+                <div class="auth-split">
+                    <div class="row g-0">
+                        <!-- Left Institutional Panel -->
+                        <div class="col-md-4">
+                            <div class="auth-aside">
+                                <div>
+                                    <div class="adm-eyebrow">
+                                        <i class="fa-solid fa-user-graduate"></i> Student Registration
+                                    </div>
+                                    <h2>Create Your LegitEdu Student Profile</h2>
+                                    <p class="small mb-0" style="color: rgba(255,255,255,0.72); line-height: 1.65;">
+                                        Free registration unlocks full access to LegitEdu's timed CBT exam simulator, personal performance dashboard, and revision tools.
+                                    </p>
+
+                                    <ul class="auth-feature-list">
+                                        <li>
+                                            <i class="fa-solid fa-laptop-file"></i>
+                                            <span><strong>Real CBT Practice:</strong> JAMB UTME (4-subject timed mocks), WAEC, NECO, and Post-UTME drills.</span>
+                                        </li>
+                                        <li>
+                                            <i class="fa-solid fa-rotate-left"></i>
+                                            <span><strong>Retake Missed Questions:</strong> Automatically generate study drills from questions you missed.</span>
+                                        </li>
+                                        <li>
+                                            <i class="fa-solid fa-trophy"></i>
+                                            <span><strong>Personal Dashboard:</strong> Track accuracy per subject and compete on the student leaderboard.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <div class="pt-4 mt-4 border-top" style="border-color: rgba(255,255,255,0.12) !important;">
+                                    <div class="small" style="color: rgba(255,255,255,0.65);">
+                                        Already have a LegitEdu student account?
+                                    </div>
+                                    <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="small fw-semibold text-white text-decoration-underline">
+                                        Sign in here &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Registration Form -->
+                        <div class="col-md-8">
+                            <div class="auth-form-pane">
+                                <div class="adm-section-eyebrow">Free Student Account</div>
+                                <h1 class="h3 mb-1" style="color: var(--adm-navy);">Register as a Student</h1>
+                                <p class="small text-muted mb-4">Your CBT scores, result slips, and subject mastery will be permanently linked to this account.</p>
+
+                                {% if from_cbt %}
+                                <div class="p-3 rounded mb-4 small" style="background: var(--adm-gold-tint); border: 1px solid var(--adm-gold-border); color: var(--adm-navy);">
+                                    <i class="fa-solid fa-circle-info me-2" style="color: var(--adm-gold);"></i>
+                                    Complete this quick registration and you will be redirected straight to your CBT session.
+                                </div>
+                                {% endif %}
+
+                                {% if form.non_field_errors %}
+                                <div class="p-3 rounded mb-3 small" style="background: var(--adm-crimson-bg); border: 1px solid var(--adm-crimson-border); color: var(--adm-crimson-text);">
+                                    {% for err in form.non_field_errors %}
+                                    <div><i class="fa-solid fa-circle-exclamation me-1"></i> {{ err }}</div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                <form method="post" novalidate>
+                                    {% csrf_token %}
+                                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <label for="{{ form.first_name.id_for_label }}" class="adm-label">{{ form.first_name.label }}</label>
+                                            {{ form.first_name }}
+                                            {% if form.first_name.errors %}<div class="small text-danger mt-1">{{ form.first_name.errors|join:", " }}</div>{% endif %}
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label for="{{ form.last_name.id_for_label }}" class="adm-label">{{ form.last_name.label }}</label>
+                                            {{ form.last_name }}
+                                            {% if form.last_name.errors %}<div class="small text-danger mt-1">{{ form.last_name.errors|join:", " }}</div>{% endif %}
+                                        </div>
+
+                                        <div class="col-sm-6">
+                                            <label for="{{ form.username.id_for_label }}" class="adm-label">{{ form.username.label }}</label>
+                                            {{ form.username }}
+                                            {% if form.username.errors %}<div class="small text-danger mt-1">{{ form.username.errors|join:", " }}</div>{% endif %}
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label for="{{ form.email.id_for_label }}" class="adm-label">{{ form.email.label }}</label>
+                                            {{ form.email }}
+                                            {% if form.email.errors %}<div class="small text-danger mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+                                        </div>
+
+                                        <div class="col-sm-4">
+                                            <label for="{{ form.target_exam.id_for_label }}" class="adm-label">{{ form.target_exam.label }}</label>
+                                            {{ form.target_exam }}
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <label for="{{ form.target_institution.id_for_label }}" class="adm-label">{{ form.target_institution.label }}</label>
+                                            {{ form.target_institution }}
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <label for="{{ form.intended_course.id_for_label }}" class="adm-label">{{ form.intended_course.label }}</label>
+                                            {{ form.intended_course }}
+                                        </div>
+
+                                        <div class="col-sm-6">
+                                            <label for="{{ form.password1.id_for_label }}" class="adm-label">Password</label>
+                                            {{ form.password1 }}
+                                            {% if form.password1.errors %}<div class="small text-danger mt-1">{{ form.password1.errors|join:", " }}</div>{% endif %}
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <label for="{{ form.password2.id_for_label }}" class="adm-label">Confirm Password</label>
+                                            {{ form.password2 }}
+                                            {% if form.password2.errors %}<div class="small text-danger mt-1">{{ form.password2.errors|join:", " }}</div>{% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="adm-help mt-2 mb-4">
+                                        Password must be at least 8 characters and not entirely numeric.
+                                    </div>
+
+                                    <button type="submit" class="btn btn-adm-primary w-100 py-2">
+                                        Create Student Account &amp; Continue
+                                    </button>
+                                </form>
+
+                                <div class="mt-4 pt-3 border-top text-center small text-muted">
+                                    Already registered?
+                                    <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="fw-semibold" style="color: var(--adm-navy);">
+                                        Sign In
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    {% endfor %}
-                    <button type="submit" class="btn btn-primary w-100 py-2 mt-2">Create Account</button>
-                </form>
-                <hr class="my-4">
-                <p class="text-center mb-0">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+                </div>
             </div>
         </div>
     </div>

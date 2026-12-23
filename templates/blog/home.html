@@ -69,18 +69,37 @@
 
 <div class="container py-5">
     <!-- LegitEdu Classroom & CBT Quick-Launch Banner -->
-    <div class="p-4 mb-5 rounded-3 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #00091f 0%, #000E35 60%, #0c225a 100%); box-shadow: 0 10px 30px rgba(0,14,53,.14); border-left: 5px solid #FCAF01;">
+    <div class="p-4 mb-5 rounded-3 text-white position-relative overflow-hidden home-cbt-banner">
         <div class="row align-items-center g-3">
             <div class="col-lg-7">
-                <span class="badge bg-warning text-dark fw-bold mb-2"><i class="fa-solid fa-bolt me-1"></i>NEW • LEGIT EDU CLASSROOM</span>
+                <span class="badge fw-bold mb-2 home-cbt-badge"><i class="fa-solid fa-bolt me-1"></i>NEW • LEGIT EDU CLASSROOM</span>
                 <h3 class="text-white mb-1">Practice JAMB, WAEC, NECO &amp; Post-UTME CBT Online</h3>
-                <p class="mb-0 small" style="color: rgba(255,255,255,.82);">Take realistic 4-subject timed JAMB mock exams, study verified past questions with explanations, and track your scores on the leaderboard.</p>
+                <p class="mb-0 small" style="color: rgba(255,255,255,.84);">Take realistic 4-subject timed JAMB mock exams, study verified past questions with explanations, and track your scores on the leaderboard.</p>
             </div>
             <div class="col-lg-5 text-lg-end">
                 <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
                     <a href="{% url 'jamb_exam_setup' %}" class="btn btn-primary fw-bold"><i class="fa-solid fa-play me-1"></i> JAMB CBT</a>
                     <a href="{% url 'cbt_exam_setup' %}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center">Practice CBT</a>
                     <a href="{% url 'question_bank' %}" class="btn btn-outline-warning btn-sm d-inline-flex align-items-center">Past Questions</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Institutional Admissions & Advisory Strip -->
+    <div class="p-4 mb-5 rounded-3 home-advisory-strip">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <div class="text-uppercase fw-semibold mb-1 text-brand-ochre" style="font-size: 11px; letter-spacing: 0.9px;">Admissions &amp; Academic Advisory</div>
+                <h4 class="mb-1 text-brand-primary">Post-UTME Calculators, Course Requirements &amp; Grading Systems</h4>
+                <p class="mb-0 small text-muted">Compute institution-specific screening aggregates (LASU, UNILAG, OAU, UI, LASUSTECH &amp; more), audit IBASS eligibility, discover matching courses, and calculate 5.0 / 4.0 CGPA.</p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a href="{% url 'aggregate_calculator' %}" class="btn btn-brand-primary btn-sm px-3 py-2 fw-semibold">Post-UTME Calculator</a>
+                    <a href="{% url 'eligibility_checker' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">Eligibility Checker</a>
+                    <a href="{% url 'course_advisor' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">Course Advisor</a>
+                    <a href="{% url 'grading_systems' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 fw-semibold">Grading &amp; CGPA</a>
                 </div>
             </div>
         </div>

@@ -1,14 +1,20 @@
+import base64
 import csv
 import io
 import json
+import os
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 import zlib
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils.text import slugify
 from .models import (
+    ALLOWED_IMAGE_EXTENSIONS,
+    MAX_IMAGE_SIZE,
     ExamType,
     Subject,
     Topic,
@@ -104,7 +110,16 @@ CSV_TEMPLATE_HEADERS = [
     'explanation',
     'difficulty',
     'source_reference',
+    'question_image',
+    'option_a_image',
+    'option_b_image',
+    'option_c_image',
+    'option_d_image',
+    'option_e_image',
+    'explanation_image',
 ]
+
+MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024  # 100MB uncompressed safeguard
 
 
 def resolve_exam_type(value, fallback=None):
@@ -219,6 +234,20 @@ def normalize_record(item, default_exam=None, default_subject=None, default_year
     year_val = parse_year(item.get('year') or item.get('examyear'), fallback=default_year)
     source_ref = str(item.get('source_reference') or item.get('source') or default_source).strip()
 
+    opt_img_dict = item.get('option_images') if isinstance(item.get('option_images'), dict) else {}
+
+    def pick_opt_img(letter):
+        for k in (f'option_{letter}_image', f'option{letter.upper()}_image', f'opt_{letter}_image'):
+            if item.get(k) not in (None, ''):
+                return str(item.get(k)).strip()
+        for k in (letter, letter.upper()):
+            if opt_img_dict.get(k) not in (None, ''):
+                return str(opt_img_dict.get(k)).strip()
+        return ''
+
+    q_image_ref = str(item.get('question_image') or item.get('image') or item.get('diagram') or '').strip()
+    exp_image_ref = str(item.get('explanation_image') or item.get('solution_image') or '').strip()
+
     return {
         'exam_type': exam_val,
         'subject': subj_val,
@@ -227,14 +256,21 @@ def normalize_record(item, default_exam=None, default_subject=None, default_year
         'section': section[:150],
         'passage': passage,
         'question_text': q_text,
+        'question_image': q_image_ref,
         'option_a': opt_a,
+        'option_a_image': pick_opt_img('a'),
         'option_b': opt_b,
+        'option_b_image': pick_opt_img('b'),
         'option_c': opt_c,
+        'option_c_image': pick_opt_img('c'),
         'option_d': opt_d,
+        'option_d_image': pick_opt_img('d'),
         'option_e': opt_e,
+        'option_e_image': pick_opt_img('e'),
         'correct_option': correct or 'A',
         'has_answer': bool(correct),
         'explanation': explanation,
+        'explanation_image': exp_image_ref,
         'difficulty': difficulty,
         'source_reference': source_ref[:255],
     }
@@ -425,13 +461,25 @@ def parse_past_question_text(raw_text):
 def parse_csv_file(file_obj):
     raw = file_obj.read()
     if isinstance(raw, bytes):
-        text = raw.decode('utf-8-sig', errors='replace')
+        try:
+            text = raw.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            text = raw.decode('cp1252', errors='replace')
     else:
         text = raw
     reader = csv.DictReader(io.StringIO(text))
     rows = []
     for row in reader:
-        cleaned = {(k or '').strip().lower(): (v or '').strip() for k, v in row.items()}
+        cleaned = {}
+        for k, v in row.items():
+            if k is None:
+                continue
+            key = k.strip().lower()
+            if isinstance(v, list):
+                val = ', '.join(str(x).strip() for x in v if x)
+            else:
+                val = str(v or '').strip()
+            cleaned[key] = val
         if any(cleaned.values()):
             rows.append(cleaned)
     return rows
@@ -449,6 +497,130 @@ def parse_json_file(file_obj):
             if isinstance(payload.get(key), list):
                 return payload[key]
     raise ValueError('JSON file must be a list of questions or an object containing a "questions" or "data" array.')
+
+
+def _normalize_image_key(path_str):
+    cleaned = str(path_str or '').strip().replace('\\', '/')
+    while cleaned.startswith('./'):
+        cleaned = cleaned[2:]
+    return cleaned.lstrip('/').lower()
+
+
+def _safe_image_basename(path_str):
+    base = os.path.basename(str(path_str or '').replace('\\', '/')).strip()
+    stem, ext = os.path.splitext(base)
+    safe_stem = re.sub(r'[^A-Za-z0-9._-]+', '_', stem).strip('._') or 'diagram'
+    return f'{safe_stem[:80]}{ext.lower()}'
+
+
+def _register_image_in_map(image_map, rel_path, img_bytes):
+    norm_rel = _normalize_image_key(rel_path)
+    base_name = os.path.basename(norm_rel)
+    safe_name = _safe_image_basename(rel_path)
+    entry = (safe_name, img_bytes)
+    if norm_rel:
+        image_map[norm_rel] = entry
+        # Also strip a leading top-level folder (e.g. "pack/images/q1.png" -> "images/q1.png")
+        parts = norm_rel.split('/', 1)
+        if len(parts) == 2 and parts[1]:
+            image_map.setdefault(parts[1], entry)
+    if base_name:
+        image_map.setdefault(base_name, entry)
+
+
+def build_image_map_from_uploads(uploaded_files):
+    """Build a filename -> (safe_name, bytes) lookup from multiple uploaded image files."""
+    image_map = {}
+    for uf in uploaded_files or []:
+        name = getattr(uf, 'name', '') or ''
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise ValueError(f'Unsupported diagram format for "{name}". Allowed: JPG, PNG, WEBP, GIF.')
+        if getattr(uf, 'size', 0) and uf.size > MAX_IMAGE_SIZE:
+            raise ValueError(f'Diagram "{name}" exceeds the 5MB per-image limit.')
+        data = uf.read()
+        if len(data) > MAX_IMAGE_SIZE:
+            raise ValueError(f'Diagram "{name}" exceeds the 5MB per-image limit.')
+        _register_image_in_map(image_map, name, data)
+    return image_map
+
+
+def parse_zip_bundle(file_obj, expected_format=None):
+    """
+    Parse a .zip bundle containing a .csv or .json question file plus diagram images.
+    Returns (records, detected_source_type, image_map).
+    """
+    raw_bytes = file_obj.read()
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(raw_bytes))
+    except zipfile.BadZipFile:
+        raise ValueError('Uploaded file is not a valid ZIP archive.')
+
+    csv_candidates = []
+    json_candidates = []
+    image_map = {}
+    total_uncompressed = 0
+
+    with zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            member_name = info.filename.replace('\\', '/')
+            base_name = os.path.basename(member_name)
+            if not base_name or base_name.startswith('.') or '__MACOSX/' in member_name:
+                continue
+
+            total_uncompressed += info.file_size
+            if total_uncompressed > MAX_ZIP_TOTAL_BYTES:
+                raise ValueError('ZIP archive exceeds the 100MB uncompressed safety limit.')
+
+            ext = os.path.splitext(base_name)[1].lower()
+            if ext == '.csv':
+                csv_candidates.append(info)
+            elif ext == '.json':
+                json_candidates.append(info)
+            elif ext in ALLOWED_IMAGE_EXTENSIONS:
+                if info.file_size > MAX_IMAGE_SIZE:
+                    raise ValueError(f'Diagram "{base_name}" inside ZIP exceeds the 5MB limit.')
+                img_bytes = zf.read(info)
+                _register_image_in_map(image_map, member_name, img_bytes)
+
+        data_info = None
+        src_type = None
+        if expected_format == 'csv' and csv_candidates:
+            data_info = csv_candidates[0]
+            src_type = 'csv'
+        elif expected_format == 'json' and json_candidates:
+            data_info = json_candidates[0]
+            src_type = 'json'
+        elif csv_candidates:
+            data_info = csv_candidates[0]
+            src_type = 'csv'
+        elif json_candidates:
+            data_info = json_candidates[0]
+            src_type = 'json'
+        else:
+            raise ValueError('ZIP bundle must contain a .csv or .json question file alongside your images.')
+
+        data_bytes = zf.read(data_info)
+        if src_type == 'csv':
+            records = parse_csv_file(io.BytesIO(data_bytes))
+        else:
+            records = parse_json_file(io.BytesIO(data_bytes))
+
+    return records, src_type, image_map
+
+
+def _resolve_image_from_map(image_ref, image_map):
+    if not image_ref or not image_map:
+        return None
+    norm = _normalize_image_key(image_ref)
+    if norm in image_map:
+        return image_map[norm]
+    base = os.path.basename(norm)
+    if base in image_map:
+        return image_map[base]
+    return None
 
 
 def fetch_from_external_api(provider='aloc', api_key='', custom_url='', exam_type='jamb', subject='mathematics', year='', limit=20):
@@ -521,14 +693,19 @@ def commit_questions(
     default_year=None,
     uploaded_by=None,
     notes='',
+    image_files=None,
 ):
     """
     Validate, deduplicate, and bulk-insert normalized question records into the database.
+    Optionally attaches diagram images matched from `image_files` (ZIP bundle or multi-upload).
     Returns (batch, summary_dict).
     """
     imported = 0
     skipped_duplicates = 0
+    attached_images = 0
     errors = []
+    warnings = []
+    image_map = image_files or {}
 
     with transaction.atomic():
         batch = QuestionImportBatch.objects.create(
@@ -569,15 +746,43 @@ def commit_questions(
             if not norm['question_text']:
                 errors.append(f'Row {idx}: Question text is empty.')
                 continue
-            if not (norm['option_a'] and norm['option_b'] and norm['option_c'] and norm['option_d']):
-                errors.append(f'Row {idx}: Options A, B, C, and D are all required.')
+
+            # Resolve optional diagram image references for this row
+            resolved_images = {}
+            missing_images = []
+            for img_field in (
+                'question_image',
+                'option_a_image',
+                'option_b_image',
+                'option_c_image',
+                'option_d_image',
+                'option_e_image',
+                'explanation_image',
+            ):
+                ref = norm.get(img_field)
+                if ref:
+                    matched = _resolve_image_from_map(ref, image_map)
+                    if matched:
+                        resolved_images[img_field] = matched
+                    else:
+                        missing_images.append(f'{img_field}="{ref}"')
+
+            # Each of A-D must have either text or a matched diagram image
+            opt_valid = True
+            for letter in ('a', 'b', 'c', 'd'):
+                if not norm[f'option_{letter}'] and f'option_{letter}_image' not in resolved_images:
+                    opt_valid = False
+                    break
+            if not opt_valid:
+                extra_hint = f' (missing image: {", ".join(missing_images)})' if missing_images else ''
+                errors.append(f'Row {idx}: Options A, B, C, and D must each have text or a diagram image{extra_hint}.')
                 continue
 
             correct = norm['correct_option']
             if correct not in ('A', 'B', 'C', 'D', 'E'):
                 errors.append(f'Row {idx}: Invalid correct option "{correct}".')
                 continue
-            if correct == 'E' and not norm['option_e']:
+            if correct == 'E' and not (norm['option_e'] or 'option_e_image' in resolved_images):
                 correct = 'A'
 
             q_hash = compute_question_hash(exam.id, subject.id, norm['question_text'])
@@ -599,7 +804,7 @@ def commit_questions(
                 else:
                     topic_obj = topic_cache[cache_key]
 
-            Question.objects.create(
+            q = Question(
                 exam_type=exam,
                 subject=subject,
                 topic=topic_obj,
@@ -622,22 +827,33 @@ def commit_questions(
                 created_by=uploaded_by if (uploaded_by and uploaded_by.is_authenticated) else None,
                 import_batch=batch,
             )
+            for img_field, (safe_name, img_bytes) in resolved_images.items():
+                getattr(q, img_field).save(safe_name, ContentFile(img_bytes), save=False)
+                attached_images += 1
+            q.save()
+
+            if missing_images:
+                warnings.append(f'Row {idx}: Imported question, but diagram(s) not found in upload: {", ".join(missing_images)}.')
+
             existing_hashes.add(q_hash)
             imported += 1
 
         batch.imported_count = imported
         batch.skipped_duplicates = skipped_duplicates
         batch.error_count = len(errors)
-        if errors and not batch.notes:
-            batch.notes = '\n'.join(errors[:25])
+        notes_lines = errors[:25] + warnings[:15]
+        if notes_lines and not batch.notes:
+            batch.notes = '\n'.join(notes_lines)
         batch.save()
 
     return batch, {
         'batch_id': batch.id,
         'imported': imported,
         'skipped_duplicates': skipped_duplicates,
+        'attached_images': attached_images,
         'error_count': len(errors),
         'errors': errors[:15],
+        'warnings': warnings[:15],
     }
 
 
@@ -662,6 +878,13 @@ def generate_csv_template_string():
         'Spartan means simple, disciplined, and lacking luxury. Austere is the closest synonym.',
         'medium',
         'JAMB UTME 2022 Past Question',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
     ])
     writer.writerow([
         'jamb',
@@ -680,6 +903,13 @@ def generate_csv_template_string():
         'A hygrometer measures relative humidity of the atmosphere.',
         'easy',
         'JAMB UTME 2021 Past Question',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
     ])
     return '\ufeff' + buf.getvalue()
 
@@ -687,7 +917,7 @@ def generate_csv_template_string():
 def generate_json_template_string():
     sample = {
         'format': 'legitedu-cbt-v1',
-        'notes': 'Upload via /classroom/upload/ (JSON tab). exam_type can be jamb, waec, neco, or post-utme.',
+        'notes': 'Upload via /admin/classroom/upload/ (JSON or ZIP tab). exam_type can be jamb, waec, neco, or post-utme. Optional image fields accept filenames bundled in a .zip or uploaded alongside the file.',
         'questions': [
             {
                 'exam_type': 'jamb',
@@ -697,13 +927,20 @@ def generate_json_template_string():
                 'section': '',
                 'passage': '',
                 'question_text': 'If 2x + y = 7 and x - y = 2, find the value of x.',
+                'question_image': '',
                 'option_a': '1',
+                'option_a_image': '',
                 'option_b': '2',
+                'option_b_image': '',
                 'option_c': '3',
+                'option_c_image': '',
                 'option_d': '4',
+                'option_d_image': '',
                 'option_e': '',
+                'option_e_image': '',
                 'correct_option': 'C',
                 'explanation': 'Adding both equations gives 3x = 9, therefore x = 3.',
+                'explanation_image': '',
                 'difficulty': 'easy',
                 'source_reference': 'JAMB UTME 2022 Past Question',
             },
@@ -715,16 +952,80 @@ def generate_json_template_string():
                 'section': '',
                 'passage': '',
                 'question_text': 'The mammalian organ which acts both as an endocrine and an exocrine gland is the ____.',
+                'question_image': '',
                 'option_a': 'liver',
+                'option_a_image': '',
                 'option_b': 'pancreas',
+                'option_b_image': '',
                 'option_c': 'adrenal gland',
+                'option_c_image': '',
                 'option_d': 'salivary gland',
+                'option_d_image': '',
                 'option_e': '',
+                'option_e_image': '',
                 'correct_option': 'B',
                 'explanation': 'The pancreas secretes digestive enzymes through ducts (exocrine) and insulin/glucagon directly into blood (endocrine).',
+                'explanation_image': '',
                 'difficulty': 'medium',
                 'source_reference': 'WAEC WASSCE Past Question',
             },
         ],
     }
     return json.dumps(sample, indent=2)
+
+
+# Minimal valid 1x1 PNG used for the sample ZIP bundle
+_SAMPLE_PNG_BYTES = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+)
+
+
+def generate_zip_template_bytes():
+    """Generate a ready-to-edit ZIP template containing questions.csv, an images/ folder, and README.txt."""
+    csv_buf = io.StringIO()
+    writer = csv.writer(csv_buf)
+    writer.writerow(CSV_TEMPLATE_HEADERS)
+    writer.writerow([
+        'jamb',
+        'Physics',
+        '2022',
+        'Current Electricity',
+        '',
+        '',
+        'Study the circuit diagram above and calculate the total resistance.',
+        '2 Ohms',
+        '4 Ohms',
+        '6 Ohms',
+        '8 Ohms',
+        '',
+        'B',
+        'Resistors in parallel combine as 1/R = 1/R1 + 1/R2.',
+        'medium',
+        'JAMB UTME 2022 Past Question',
+        'sample_circuit.png',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+    ])
+
+    readme = (
+        'LegitEdu CBT — CSV + Diagrams ZIP Upload Guide\n'
+        '==============================================\n\n'
+        '1. Put all your question diagrams/graphs inside the "images/" folder (JPG, PNG, WEBP, or GIF, max 5MB each).\n'
+        '2. In questions.csv, type the image filename in any of these optional columns:\n'
+        '   - question_image      (diagram shown above the question)\n'
+        '   - option_a_image ... option_e_image  (diagram/graph for individual choices)\n'
+        '   - explanation_image   (worked solution diagram)\n'
+        '3. Leave option text blank if an option is an image/graph only.\n'
+        '4. Zip the folder (questions.csv + images/) and upload the .zip in Admin -> Upload Documents -> Tab 2.\n'
+    )
+
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr('questions.csv', '\ufeff' + csv_buf.getvalue())
+        zf.writestr('images/sample_circuit.png', _SAMPLE_PNG_BYTES)
+        zf.writestr('README.txt', readme)
+    return out.getvalue()

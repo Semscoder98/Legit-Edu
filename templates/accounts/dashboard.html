@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Student Portal — {{ user.get_full_name|default:user.username }} | LegitEdu{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admissions.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+<div class="adm-page">
+    <!-- Institutional Student Header -->
+    <section class="adm-hero adm-hero--compact">
+        <div class="container">
+            <div class="row align-items-end g-3">
+                <div class="col-lg-7">
+                    <div class="adm-eyebrow">
+                        <i class="fa-solid fa-user-graduate"></i> Student Academic Portal &bull; @{{ user.username }}
+                    </div>
+                    <h1>{{ user.get_full_name|default:user.username }}</h1>
+                    <p class="adm-hero-lead">
+                        {% if user.profile.target_institution or user.profile.intended_course %}
+                            Target: <strong class="text-white">{{ user.profile.intended_course|default:"Prospective Undergraduate" }}</strong>
+                            {% if user.profile.target_institution %} at <strong class="text-white">{{ user.profile.target_institution }}</strong>{% endif %}
+                            &bull; Focus: {{ user.profile.get_target_exam_display }}
+                        {% else %}
+                            Track your CBT performance, review result slips, resume incomplete tests, and manage your admission targets.
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="col-lg-5 text-lg-end">
+                    <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                        <a href="{% url 'jamb_exam_setup' %}" class="btn btn-adm-gold">
+                            Launch JAMB CBT <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                        <a href="{% url 'cbt_exam_setup' %}" class="btn btn-outline-light fw-semibold" style="font-size:14px; padding:10px 16px;">
+                            Practice CBT
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="adm-kpi-strip">
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ completed_count }}</div>
+                    <div class="adm-kpi-label">Completed CBT Sessions</div>
+                </div>
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ avg_score }}<span>%</span></div>
+                    <div class="adm-kpi-label">Average Accuracy</div>
+                </div>
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ best_score }}<span>%</span></div>
+                    <div class="adm-kpi-label">Personal Best Score</div>
+                </div>
+                <div class="adm-kpi-item">
+                    <div class="adm-kpi-value adm-num">{{ total_questions_practiced }}</div>
+                    <div class="adm-kpi-label">Questions Practiced</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-4 py-lg-5">
+        <div class="container">
+            {% if in_progress_attempts %}
+            <div class="adm-card mb-4 py-3 px-4" style="border-left: 4px solid var(--adm-gold-bright);">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="adm-section-eyebrow mb-0">Unfinished CBT Session</div>
+                        <div class="fw-semibold text-dark small">You have {{ in_progress_attempts|length }} in-progress CBT session{{ in_progress_attempts|length|pluralize }} saved to your account.</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for att in in_progress_attempts %}
+                        <a href="{% url 'cbt_session' att.session_uuid %}" class="btn btn-adm-primary btn-sm">
+                            Resume {{ att.exam_type.short_code }} ({{ att.total_questions }} Qs) &rarr;
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="row g-4">
+                <!-- Left Column: CBT Progress & History -->
+                <div class="col-lg-8">
+                    <!-- Subject Mastery -->
+                    <div class="adm-card mb-4">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Performance Diagnostics</div>
+                                <h2 class="adm-card-title">Subject Mastery Breakdown</h2>
+                            </div>
+                            <a href="{% url 'classroom_analytics' %}" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size:12px;">
+                                Full Analytics &amp; Leaderboard
+                            </a>
+                        </div>
+
+                        {% if subject_stats %}
+                            {% for st in subject_stats %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-semibold text-dark">{{ st.name }}</span>
+                                    <span class="adm-num text-muted"><strong class="text-dark">{{ st.percentage }}%</strong> ({{ st.correct }}/{{ st.total }})</span>
+                                </div>
+                                <div class="progress" style="height: 8px; background: #EEF2F6;">
+                                    <div class="progress-bar" role="progressbar"
+                                         style="width: {{ st.percentage }}%; background: {% if st.percentage >= 70 %}#0F766E{% elif st.percentage >= 50 %}#B88200{% else %}#991B1B{% endif %};"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-4 text-center rounded" style="background: var(--adm-surface-alt); border: 1px dashed var(--adm-border-strong);">
+                                <div class="fw-semibold text-dark mb-1">No Subject Data Recorded Yet</div>
+                                <p class="small text-muted mb-3">Complete your first JAMB, WAEC, NECO, or Post-UTME CBT session to unlock per-subject accuracy diagnostics.</p>
+                                <a href="{% url 'jamb_exam_setup' %}" class="btn btn-adm-primary btn-sm">Start Your First CBT Session</a>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Recent CBT Sessions -->
+                    <div class="adm-card mb-4">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Examination Record</div>
+                                <h2 class="adm-card-title">Recent Completed CBT Sessions</h2>
+                            </div>
+                        </div>
+
+                        {% if completed_attempts %}
+                        <div class="table-responsive">
+                            <table class="adm-table">
+                                <thead>
+                                    <tr>
+                                        <th>Exam</th>
+                                        <th>Mode</th>
+                                        <th>Subjects</th>
+                                        <th>Score</th>
+                                        <th>Date</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for att in completed_attempts %}
+                                    <tr>
+                                        <td class="fw-semibold" style="color: var(--adm-navy);">{{ att.exam_type.short_code }}</td>
+                                        <td>
+                                            <span class="adm-badge {% if att.mode == 'exam' %}adm-badge--navy{% else %}adm-badge--emerald{% endif %}">
+                                                {{ att.mode|title }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% for s in att.subjects.all %}<span class="adm-badge adm-badge--slate me-1">{{ s.code }}</span>{% endfor %}
+                                        </td>
+                                        <td class="adm-num">
+                                            <strong style="color: var(--adm-navy);">{{ att.scaled_score }}/{{ att.exam_type.max_score }}</strong>
+                                            <span class="small text-muted">({{ att.score_percentage|floatformat:0 }}%)</span>
+                                        </td>
+                                        <td class="small text-muted">{{ att.completed_at|date:"M j, Y" }}</td>
+                                        <td class="text-end">
+                                            <a href="{% url 'cbt_result' att.session_uuid %}" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size:12px;">Review</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="small text-muted mb-0">No completed CBT attempts yet. Every mock exam you complete will be archived here permanently.</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Bookmarked Questions -->
+                    {% if bookmarks %}
+                    <div class="adm-card">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Revision Shelf</div>
+                                <h2 class="adm-card-title">Bookmarked Past Questions</h2>
+                            </div>
+                            <a href="{% url 'question_bank' %}?bookmarked=1" class="btn btn-adm-secondary btn-sm py-1 px-2" style="font-size:12px;">Open in Study Bank</a>
+                        </div>
+                        {% for bm in bookmarks %}
+                        <div class="py-2 {% if not forloop.last %}border-bottom{% endif %} small">
+                            <span class="adm-badge adm-badge--navy me-1">{{ bm.question.exam_type.short_code }}</span>
+                            <span class="adm-badge adm-badge--gold me-1">{{ bm.question.subject.code }}</span>
+                            <a href="{% url 'question_bank' %}?bookmarked=1#question-{{ bm.question.id }}" style="color: var(--adm-ink);">
+                                {{ bm.question.question_text|striptags|truncatechars:115 }}
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Right Column: Student Academic Profile & Quick Links -->
+                <div class="col-lg-4">
+                    <div class="adm-card mb-4">
+                        <div class="adm-card-header">
+                            <div>
+                                <div class="adm-section-eyebrow">Account Settings</div>
+                                <h2 class="adm-card-title">Student Profile</h2>
+                            </div>
+                        </div>
+
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label for="{{ profile_form.first_name.id_for_label }}" class="adm-label">First Name</label>
+                                    {{ profile_form.first_name }}
+                                </div>
+                                <div class="col-6">
+                                    <label for="{{ profile_form.last_name.id_for_label }}" class="adm-label">Last Name</label>
+                                    {{ profile_form.last_name }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ profile_form.email.id_for_label }}" class="adm-label">Email Address</label>
+                                    {{ profile_form.email }}
+                                    {% if profile_form.email.errors %}<div class="small text-danger mt-1">{{ profile_form.email.errors|join:", " }}</div>{% endif %}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ profile_form.phone_number.id_for_label }}" class="adm-label">Phone Number</label>
+                                    {{ profile_form.phone_number }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ profile_form.target_exam.id_for_label }}" class="adm-label">Primary Exam Focus</label>
+                                    {{ profile_form.target_exam }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ profile_form.target_institution.id_for_label }}" class="adm-label">Target Institution</label>
+                                    {{ profile_form.target_institution }}
+                                </div>
+                                <div class="col-12">
+                                    <label for="{{ profile_form.intended_course.id_for_label }}" class="adm-label">Intended Course</label>
+                                    {{ profile_form.intended_course }}
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-adm-primary w-100 mt-4">Save Profile Changes</button>
+                        </form>
+                    </div>
+
+                    <div class="adm-card py-3 px-4">
+                        <div class="small fw-semibold text-dark mb-2">Admissions &amp; Advisory</div>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'aggregate_calculator' %}" class="btn btn-adm-secondary btn-sm text-start d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-calculator me-2 text-muted"></i>Post-UTME Aggregate Calculator</span>
+                                <i class="fa-solid fa-chevron-right small"></i>
+                            </a>
+                            <a href="{% url 'eligibility_checker' %}" class="btn btn-adm-secondary btn-sm text-start d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-clipboard-check me-2 text-muted"></i>IBASS Eligibility Checker</span>
+                                <i class="fa-solid fa-chevron-right small"></i>
+                            </a>
+                            <a href="{% url 'course_advisor' %}" class="btn btn-adm-secondary btn-sm text-start d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-compass me-2 text-muted"></i>Course Advisor</span>
+                                <i class="fa-solid fa-chevron-right small"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

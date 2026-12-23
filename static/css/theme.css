@@ -1,0 +1,328 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LEGITEDU UNIFIED COLOR THEME LAYER (1-Line Reversible)
+   Switch between themes via config/settings.py -> SITE_THEME = 'slate' | 'classic'
+   Or preview live in browser with ?theme=slate or ?theme=classic
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root,
+html[data-theme="slate"] {
+    /* ── New Mature Palette: Slate-Navy & Warm Amber-Gold ── */
+    --color-primary: #123C52;
+    --color-primary-dark: #0C2938;
+    --color-primary-mid: #1A506D;
+    --color-accent: #D99B26;
+    --color-accent-hover: #B8801A;
+    --color-accent-soft: #FDF6E7;
+    --color-accent-border: #EED7A1;
+
+    /* Neutrals */
+    --color-bg-page: #F8F9FA;
+    --color-bg-card: #FFFFFF;
+    --color-bg-subtle: #F1F5F9;
+    --color-border: #E2E8F0;
+    --color-border-strong: #CBD5E1;
+
+    /* Typography */
+    --color-text-heading: #123C52;
+    --color-text-ink: #0F172A;
+    --color-text-body: #334155;
+    --color-text-muted: #64748B;
+
+    /* Surfaces & Overlays */
+    --color-hero-overlay: linear-gradient(to top, rgba(12, 41, 56, 0.92) 0%, rgba(12, 41, 56, 0.42) 52%, transparent 100%);
+    --color-banner-gradient: linear-gradient(135deg, #0C2938 0%, #123C52 58%, #1A506D 100%);
+    --color-footer-bg: #123C52;
+    --color-shadow-card: 0 2px 12px rgba(18, 60, 82, 0.07);
+    --color-shadow-hover: 0 12px 30px rgba(18, 60, 82, 0.13);
+    --color-focus-ring: rgba(18, 60, 82, 0.14);
+
+    /* Bridge legacy legitedu.css tokens */
+    --navy: var(--color-primary);
+    --blue: var(--color-primary);
+    --brand-navy: var(--color-primary);
+    --deep-navy: var(--color-primary-dark);
+    --red: var(--color-accent);
+    --gold: var(--color-accent);
+    --yellow: var(--color-accent);
+    --brand-yellow: var(--color-accent);
+    --off: var(--color-bg-page);
+    --muted: var(--color-text-muted);
+    --border: var(--color-border);
+    --card-shadow: var(--color-shadow-card);
+
+    /* Bridge classroom.css tokens */
+    --cbt-navy: var(--color-primary);
+    --cbt-navy-deep: var(--color-primary-dark);
+    --cbt-navy-mid: var(--color-primary-mid);
+    --cbt-gold: var(--color-accent);
+    --cbt-gold-soft: var(--color-accent-soft);
+    --cbt-bg: var(--color-bg-page);
+    --cbt-border: var(--color-border);
+    --cbt-shadow: 0 6px 24px rgba(18, 60, 82, 0.07);
+
+    /* Bridge admissions.css tokens */
+    --adm-navy: var(--color-primary);
+    --adm-navy-soft: var(--color-primary-dark);
+    --adm-ink: var(--color-text-ink);
+    --adm-body: var(--color-text-body);
+    --adm-muted: var(--color-text-muted);
+    --adm-bg: var(--color-bg-page);
+    --adm-surface: var(--color-bg-card);
+    --adm-border: var(--color-border);
+    --adm-border-strong: var(--color-border-strong);
+    --adm-gold: var(--color-accent-hover);
+    --adm-gold-bright: var(--color-accent);
+    --adm-gold-tint: var(--color-accent-soft);
+    --adm-gold-border: var(--color-accent-border);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PRESERVED CLASSIC THEME (Original Midnight Navy #000E35 & Gold #FCAF01)
+   Activate anytime via SITE_THEME = 'classic' or ?theme=classic
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-theme="classic"] {
+    --color-primary: #000E35;
+    --color-primary-dark: #00091F;
+    --color-primary-mid: #0A1F52;
+    --color-accent: #FCAF01;
+    --color-accent-hover: #E09B00;
+    --color-accent-soft: #FFF6DC;
+    --color-accent-border: #F2DFAC;
+
+    --color-bg-page: #FAFBFC;
+    --color-bg-card: #FFFFFF;
+    --color-bg-subtle: #F8F9FA;
+    --color-border: #E9ECEF;
+    --color-border-strong: #CBD5E1;
+
+    --color-text-heading: #000E35;
+    --color-text-ink: #0F172A;
+    --color-text-body: #212529;
+    --color-text-muted: #6C757D;
+
+    --color-hero-overlay: linear-gradient(180deg, rgba(0, 14, 53, 0) 0%, rgba(0, 14, 53, 0.88) 100%);
+    --color-banner-gradient: linear-gradient(135deg, #00091F 0%, #000E35 60%, #0C225A 100%);
+    --color-footer-bg: #00091F;
+    --color-shadow-card: 0 2px 12px rgba(10, 22, 40, 0.08);
+    --color-shadow-hover: 0 12px 30px rgba(10, 22, 40, 0.13);
+    --color-focus-ring: rgba(0, 14, 53, 0.12);
+
+    --navy: var(--color-primary);
+    --blue: var(--color-primary);
+    --brand-navy: var(--color-primary);
+    --deep-navy: var(--color-primary-dark);
+    --red: var(--color-accent);
+    --gold: var(--color-accent);
+    --yellow: var(--color-accent);
+    --brand-yellow: var(--color-accent);
+    --off: var(--color-bg-page);
+    --muted: var(--color-text-muted);
+    --border: var(--color-border);
+    --card-shadow: var(--color-shadow-card);
+
+    --cbt-navy: var(--color-primary);
+    --cbt-navy-deep: var(--color-primary-dark);
+    --cbt-navy-mid: var(--color-primary-mid);
+    --cbt-gold: var(--color-accent);
+    --cbt-gold-soft: var(--color-accent-soft);
+    --cbt-bg: #F4F6FA;
+    --cbt-border: #E5E9F2;
+    --cbt-shadow: 0 6px 24px rgba(0, 14, 53, 0.07);
+
+    --adm-navy: var(--color-primary);
+    --adm-navy-soft: #0C1F4D;
+    --adm-ink: #0F172A;
+    --adm-body: #334155;
+    --adm-muted: #64748B;
+    --adm-bg: #F6F7F9;
+    --adm-surface: #FFFFFF;
+    --adm-border: #E2E8F0;
+    --adm-border-strong: #CBD5E1;
+    --adm-gold: #A87600;
+    --adm-gold-bright: #FCAF01;
+    --adm-gold-tint: #FDF9EE;
+    --adm-gold-border: #F2DFAC;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GLOBAL THEME APPLICATIONS (Overrides legacy hardcoded hex values cleanly)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body {
+    background-color: var(--color-bg-page);
+    color: var(--color-text-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--color-text-heading);
+}
+
+a {
+    color: var(--color-primary);
+}
+a:hover,
+.view-all,
+.main-nav .dropdown-item:hover {
+    color: var(--color-accent);
+}
+
+/* Top Utility Bar & Main Navbar */
+.topbar {
+    background: var(--color-primary-dark) !important;
+}
+.main-nav {
+    background: var(--color-primary) !important;
+    box-shadow: 0 3px 16px rgba(12, 41, 56, 0.22);
+}
+.navbar-brand .brand-text {
+    color: #FFFFFF !important;
+}
+.navbar-brand .brand-text span,
+.navbar-brand span,
+.footer-brand span {
+    color: var(--color-accent) !important;
+}
+.main-nav .nav-link::after,
+.section-title::before,
+.section-title::after,
+.sidebar-title::after {
+    background: var(--color-accent) !important;
+}
+.main-nav .nav-link:hover {
+    color: var(--color-accent) !important;
+}
+.main-nav .dropdown-menu {
+    border-top: 3px solid var(--color-accent);
+}
+
+/* Breaking Bar & Hero Grid */
+.breaking-bar {
+    background: var(--color-primary-dark) !important;
+}
+.hero-grid {
+    background: var(--color-primary-dark);
+}
+.hero-overlay {
+    background: var(--color-hero-overlay) !important;
+}
+.hero-title,
+.hero-sub-title {
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(12, 41, 56, 0.45);
+}
+
+/* Gold Action Buttons, Badges & Tags */
+.btn-search,
+.btn-primary,
+.breaking-label,
+.card-cat,
+.cat-badge,
+.mini-cat,
+.level-badge,
+.page-item.active .page-link {
+    background: var(--color-accent) !important;
+    border-color: var(--color-accent) !important;
+    color: var(--color-primary-dark) !important;
+}
+.btn-primary:hover,
+.btn-search:hover {
+    background: var(--color-accent-hover) !important;
+    border-color: var(--color-accent-hover) !important;
+    color: #FFFFFF !important;
+}
+.btn-outline-primary {
+    color: var(--color-primary) !important;
+    border-color: var(--color-accent) !important;
+}
+.btn-outline-primary:hover {
+    background: var(--color-accent) !important;
+    border-color: var(--color-accent) !important;
+    color: var(--color-primary-dark) !important;
+}
+
+/* Page Headers & Footer */
+.page-header {
+    background: var(--color-banner-gradient) !important;
+}
+.site-footer {
+    background: var(--color-footer-bg) !important;
+}
+.footer-heading,
+.promo-card h5,
+.topbar-link:hover,
+.social-links a:hover,
+.footer-contact i,
+.footer-post a:hover {
+    color: var(--color-accent) !important;
+}
+
+/* Cards, Author Badges & Notices */
+.post-card,
+.sidebar-card,
+.scholarship-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--color-shadow-card);
+}
+.post-card:hover,
+.scholarship-card:hover {
+    box-shadow: var(--color-shadow-hover);
+}
+.post-card-title,
+.post-detail-author-line .author-name {
+    color: var(--color-text-heading);
+}
+.author-avatar-fallback {
+    background: var(--color-primary) !important;
+}
+.download-box,
+.help-cta {
+    background: var(--color-accent-soft);
+    border-left-color: var(--color-accent);
+}
+.home-cbt-banner {
+    background: var(--color-banner-gradient) !important;
+    border-left: 5px solid var(--color-accent) !important;
+    box-shadow: 0 10px 28px rgba(12, 41, 56, 0.14);
+}
+.home-cbt-badge {
+    background: var(--color-accent) !important;
+    color: var(--color-primary-dark) !important;
+}
+.home-advisory-strip {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border) !important;
+    box-shadow: var(--color-shadow-card);
+}
+.btn-brand-primary {
+    background: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #FFFFFF !important;
+}
+.btn-brand-primary:hover {
+    background: var(--color-primary-dark) !important;
+    border-color: var(--color-primary-dark) !important;
+    color: #FFFFFF !important;
+}
+
+/* Text Utility Bridges for Brand Accent */
+.text-brand-primary { color: var(--color-primary) !important; }
+.text-brand-accent { color: var(--color-accent) !important; }
+.text-brand-ochre { color: var(--color-accent-hover) !important; }
+
+/* Admissions & Classroom Button Hover Sync */
+.btn-adm-gold {
+    background: var(--color-accent) !important;
+    border-color: var(--color-accent) !important;
+    color: var(--color-primary-dark) !important;
+}
+.btn-adm-gold:hover {
+    background: var(--color-accent-hover) !important;
+    border-color: var(--color-accent-hover) !important;
+    color: #FFFFFF !important;
+}
+.adm-input:focus,
+.adm-select:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+}

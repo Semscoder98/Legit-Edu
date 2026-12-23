@@ -3,6 +3,8 @@ import random
 from collections import OrderedDict
 from decouple import config
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Avg
 from django.http import HttpResponse, JsonResponse
@@ -11,15 +13,18 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .importers import (
+    build_image_map_from_uploads,
     commit_questions,
     extract_text_from_pdf_bytes,
     fetch_from_external_api,
     generate_csv_template_string,
     generate_json_template_string,
+    generate_zip_template_bytes,
     parse_csv_file,
     parse_json_file,
     parse_past_question_text,
     parse_year,
+    parse_zip_bundle,
 )
 from .models import (
     AttemptAnswer,
@@ -34,6 +39,13 @@ from .models import (
 )
 
 
+def _get_model_by_id(model_cls, raw_id):
+    raw_str = str(raw_id or '').strip()
+    if not raw_str.isdigit():
+        return None
+    return model_cls.objects.filter(id=int(raw_str)).first()
+
+
 def _ensure_session_key(request):
     if not request.session.session_key:
         request.session.create()
@@ -41,14 +53,9 @@ def _ensure_session_key(request):
 
 
 def _can_access_attempt(request, attempt):
-    if request.user.is_authenticated and (attempt.user_id == request.user.id or request.user.is_staff):
-        return True
-    sk = request.session.session_key
-    if sk and attempt.session_key == sk:
-        return True
-    # Allow accessing newly created attempt stored in session list
-    owned = request.session.get('owned_attempts', [])
-    return str(attempt.session_uuid) in owned
+    if not request.user.is_authenticated:
+        return False
+    return attempt.user_id == request.user.id or request.user.is_staff
 
 
 def _subject_counts_queryset(exam_type=None):
@@ -80,7 +87,6 @@ def classroom_hub(request):
         .select_related('exam_type', 'user')
         .order_by('-score_percentage', 'time_spent_seconds')[:6]
     )
-    recent_batches = QuestionImportBatch.objects.select_related('exam_type', 'subject')[:4]
 
     return render(request, 'classroom/hub.html', {
         'exam_types': exam_types,
@@ -89,11 +95,11 @@ def classroom_hub(request):
         'total_attempts': total_attempts,
         'total_subjects_with_q': total_subjects_with_q,
         'top_scores': top_scores,
-        'recent_batches': recent_batches,
         'classroom_tab': 'hub',
     })
 
 
+@login_required
 def jamb_exam_setup(request):
     jamb = ExamType.objects.filter(slug='jamb').first() or ExamType.objects.filter(is_active=True).first()
     subjects = list(_subject_counts_queryset(exam_type=jamb))
@@ -145,6 +151,7 @@ def jamb_exam_setup(request):
     })
 
 
+@login_required
 def cbt_exam_setup(request, exam_slug=None):
     exam_types = (
         ExamType.objects.filter(is_active=True)
@@ -181,6 +188,7 @@ def cbt_exam_setup(request, exam_slug=None):
     })
 
 
+@login_required
 @require_POST
 def start_cbt_session(request):
     exam_slug = request.POST.get('exam_type', 'jamb').strip()
@@ -268,14 +276,14 @@ def start_cbt_session(request):
     if not picked_questions:
         messages.warning(
             request,
-            'No questions matched your selected filters yet. Try choosing "All Years", enabling related exams, or uploading questions in the Upload Portal.',
+            'No questions matched your selected filters yet. Try choosing "All Years" or enabling related exams.',
         )
         return redirect(request.META.get('HTTP_REFERER') or 'cbt_exam_setup')
 
     sk = _ensure_session_key(request)
     attempt = ExamAttempt.objects.create(
-        user=request.user if request.user.is_authenticated else None,
-        candidate_name=candidate_name or (request.user.get_full_name() or request.user.username if request.user.is_authenticated else 'Guest Candidate'),
+        user=request.user,
+        candidate_name=candidate_name or (request.user.get_full_name() or request.user.username),
         session_key=sk,
         exam_type=exam_type,
         mode=mode,
@@ -303,6 +311,7 @@ def start_cbt_session(request):
     return redirect('cbt_session', session_uuid=attempt.session_uuid)
 
 
+@login_required
 def cbt_session(request, session_uuid):
     attempt = get_object_or_404(
         ExamAttempt.objects.select_related('exam_type'),
@@ -351,7 +360,7 @@ def cbt_session(request, session_uuid):
             'passage': q.passage,
             'question_text': q.question_text,
             'question_image': q.question_image.url if q.question_image else '',
-            'options': [{'letter': k, 'text': v} for k, v in q.get_options_list()],
+            'options': q.get_options_detailed(),
             'selected_option': ans.selected_option,
             'is_flagged': ans.is_flagged,
             'source_reference': q.source_reference,
@@ -359,6 +368,7 @@ def cbt_session(request, session_uuid):
         if attempt.mode == 'practice':
             item['correct_option'] = q.correct_option
             item['explanation'] = q.explanation
+            item['explanation_image'] = q.explanation_image.url if q.explanation_image else ''
         questions_payload.append(item)
 
     # Calculate remaining seconds for timed exams
@@ -379,6 +389,8 @@ def cbt_session(request, session_uuid):
 
 @require_POST
 def save_cbt_answer(request, session_uuid):
+    if not request.user.is_authenticated:
+        return JsonResponse({'ok': False, 'error': 'Please sign in to save your CBT progress.'}, status=401)
     attempt = get_object_or_404(ExamAttempt, session_uuid=session_uuid)
     if not _can_access_attempt(request, attempt):
         return JsonResponse({'ok': False, 'error': 'Unauthorized'}, status=403)
@@ -421,9 +433,11 @@ def save_cbt_answer(request, session_uuid):
         resp['correct_option'] = ans.question.correct_option
         resp['is_correct'] = ans.is_correct
         resp['explanation'] = ans.question.explanation
+        resp['explanation_image'] = ans.question.explanation_image.url if ans.question.explanation_image else ''
     return JsonResponse(resp)
 
 
+@login_required
 @require_POST
 def submit_cbt_session(request, session_uuid):
     attempt = get_object_or_404(ExamAttempt.objects.select_related('exam_type'), session_uuid=session_uuid)
@@ -486,11 +500,15 @@ def submit_cbt_session(request, session_uuid):
     return redirect('cbt_result', session_uuid=attempt.session_uuid)
 
 
+@login_required
 def cbt_result(request, session_uuid):
     attempt = get_object_or_404(
         ExamAttempt.objects.select_related('exam_type', 'user'),
         session_uuid=session_uuid,
     )
+    if not _can_access_attempt(request, attempt):
+        messages.error(request, 'You do not have access to that CBT result slip.')
+        return redirect('classroom_analytics')
     if not attempt.is_completed:
         return redirect('cbt_session', session_uuid=attempt.session_uuid)
 
@@ -555,9 +573,13 @@ def cbt_result(request, session_uuid):
     })
 
 
+@login_required
 @require_POST
 def retake_missed_questions(request, session_uuid):
     prev_attempt = get_object_or_404(ExamAttempt.objects.select_related('exam_type'), session_uuid=session_uuid)
+    if not _can_access_attempt(request, prev_attempt):
+        messages.error(request, 'You do not have access to that CBT session.')
+        return redirect('classroom_analytics')
     missed_answers = list(
         prev_attempt.answers.filter(is_correct=False).select_related('question', 'subject').order_by('order')
     )
@@ -567,8 +589,8 @@ def retake_missed_questions(request, session_uuid):
 
     sk = _ensure_session_key(request)
     new_attempt = ExamAttempt.objects.create(
-        user=request.user if request.user.is_authenticated else None,
-        candidate_name=prev_attempt.candidate_name,
+        user=request.user,
+        candidate_name=prev_attempt.candidate_name or (request.user.get_full_name() or request.user.username),
         session_key=sk,
         exam_type=prev_attempt.exam_type,
         mode='practice',
@@ -654,6 +676,7 @@ def question_bank(request):
     })
 
 
+@login_required
 @require_POST
 def add_question_discussion(request, pk):
     question = get_object_or_404(Question, pk=pk, is_active=True)
@@ -684,25 +707,19 @@ def toggle_question_bookmark(request, pk):
     return JsonResponse({'ok': True, 'bookmarked': True})
 
 
+@login_required
 def classroom_analytics(request):
-    sk = request.session.session_key
-    owned_uuids = request.session.get('owned_attempts', [])
-
-    if request.user.is_authenticated:
-        my_attempts = ExamAttempt.objects.filter(
-            Q(user=request.user) | Q(session_uuid__in=owned_uuids),
-            is_completed=True,
-        ).select_related('exam_type').prefetch_related('subjects').distinct()[:25]
-        bookmarks = QuestionBookmark.objects.filter(user=request.user).select_related('question', 'question__subject', 'question__exam_type')[:20]
-    elif sk or owned_uuids:
-        my_attempts = ExamAttempt.objects.filter(
-            Q(session_key=sk) | Q(session_uuid__in=owned_uuids),
-            is_completed=True,
-        ).select_related('exam_type').prefetch_related('subjects').distinct()[:25]
-        bookmarks = []
-    else:
-        my_attempts = ExamAttempt.objects.none()
-        bookmarks = []
+    my_attempts = (
+        ExamAttempt.objects.filter(user=request.user, is_completed=True)
+        .select_related('exam_type')
+        .prefetch_related('subjects')
+        .order_by('-completed_at', '-started_at')[:25]
+    )
+    bookmarks = (
+        QuestionBookmark.objects.filter(user=request.user)
+        .select_related('question', 'question__subject', 'question__exam_type')
+        .order_by('-created_at')[:20]
+    )
 
     my_attempt_ids = [a.id for a in my_attempts]
     subject_stats = []
@@ -746,26 +763,24 @@ def classroom_analytics(request):
     })
 
 
+@staff_member_required(login_url='admin:login')
 def question_upload_portal(request):
     exam_types = ExamType.objects.filter(is_active=True).order_by('order', 'name')
     subjects = Subject.objects.filter(is_active=True).order_by('order', 'name')
     recent_batches = QuestionImportBatch.objects.select_related('exam_type', 'subject', 'uploaded_by')[:12]
     total_questions = Question.objects.filter(is_active=True).count()
     has_env_aloc_key = bool(config('ALOC_API_KEY', default=''))
-    is_editor = request.user.is_authenticated and request.user.is_staff
+    is_editor = True
 
     if request.method == 'POST':
-        if not is_editor:
-            messages.error(request, 'Only staff / admin accounts can upload questions directly to the Question Bank. Please log in with a staff account.')
-            return redirect('question_upload_portal')
-
         action = request.POST.get('action', '')
 
-        # 1. CSV or JSON Template Upload
+        # 1. CSV or JSON Template Upload (also supports .zip bundles with images/ and multi-image uploads)
         if action in ('upload_csv', 'upload_json'):
             uploaded_file = request.FILES.get('data_file')
-            default_exam = ExamType.objects.filter(id=request.POST.get('default_exam')).first()
-            default_subject = Subject.objects.filter(id=request.POST.get('default_subject')).first()
+            extra_diagram_files = request.FILES.getlist('diagram_images')
+            default_exam = _get_model_by_id(ExamType, request.POST.get('default_exam'))
+            default_subject = _get_model_by_id(Subject, request.POST.get('default_subject'))
             default_year = parse_year(request.POST.get('default_year'))
 
             if not uploaded_file:
@@ -773,12 +788,20 @@ def question_upload_portal(request):
                 return redirect('question_upload_portal')
 
             try:
-                if action == 'upload_csv':
+                image_map = {}
+                is_zip = uploaded_file.name.lower().endswith('.zip')
+                if is_zip:
+                    expected_fmt = 'csv' if action == 'upload_csv' else 'json'
+                    records, src_type, image_map = parse_zip_bundle(uploaded_file, expected_format=expected_fmt)
+                elif action == 'upload_csv':
                     records = parse_csv_file(uploaded_file)
                     src_type = 'csv'
                 else:
                     records = parse_json_file(uploaded_file)
                     src_type = 'json'
+
+                if extra_diagram_files:
+                    image_map.update(build_image_map_from_uploads(extra_diagram_files))
 
                 _, summary = commit_questions(
                     records,
@@ -788,8 +811,11 @@ def question_upload_portal(request):
                     default_subject=default_subject,
                     default_year=default_year,
                     uploaded_by=request.user,
+                    image_files=image_map,
                 )
                 msg = f"Imported {summary['imported']} question(s) from {uploaded_file.name}."
+                if summary.get('attached_images'):
+                    msg += f" Attached {summary['attached_images']} diagram image(s)."
                 if summary['skipped_duplicates']:
                     msg += f" Skipped {summary['skipped_duplicates']} duplicate(s)."
                 if summary['error_count']:
@@ -797,32 +823,46 @@ def question_upload_portal(request):
                 messages.success(request, msg)
                 for err in summary['errors'][:5]:
                     messages.warning(request, err)
+                for warn in summary.get('warnings', [])[:5]:
+                    messages.warning(request, warn)
             except Exception as e:
                 messages.error(request, f'Upload failed: {e}')
             return redirect('question_upload_portal')
 
         # 2. Single Question Quick Entry
         elif action == 'single_question':
-            exam = ExamType.objects.filter(id=request.POST.get('exam_type')).first()
-            subject = Subject.objects.filter(id=request.POST.get('subject')).first()
+            exam = _get_model_by_id(ExamType, request.POST.get('exam_type'))
+            subject = _get_model_by_id(Subject, request.POST.get('subject'))
             q_text = (request.POST.get('question_text') or '').strip()
             opt_a = (request.POST.get('option_a') or '').strip()
             opt_b = (request.POST.get('option_b') or '').strip()
             opt_c = (request.POST.get('option_c') or '').strip()
             opt_d = (request.POST.get('option_d') or '').strip()
             opt_e = (request.POST.get('option_e') or '').strip()
+            opt_a_img = request.FILES.get('option_a_image')
+            opt_b_img = request.FILES.get('option_b_image')
+            opt_c_img = request.FILES.get('option_c_image')
+            opt_d_img = request.FILES.get('option_d_image')
+            opt_e_img = request.FILES.get('option_e_image')
             correct = (request.POST.get('correct_option') or 'A').strip().upper()[:1]
             year_val = parse_year(request.POST.get('year'))
             topic_name = (request.POST.get('topic_name') or '').strip()
             section = (request.POST.get('section') or '').strip()
             passage = (request.POST.get('passage') or '').strip()
             explanation = (request.POST.get('explanation') or '').strip()
+            explanation_img = request.FILES.get('explanation_image')
             source_ref = (request.POST.get('source_reference') or 'Manual Admin Entry').strip()
             difficulty = request.POST.get('difficulty') or 'medium'
             q_image = request.FILES.get('question_image')
 
-            if not (exam and subject and q_text and opt_a and opt_b and opt_c and opt_d):
-                messages.error(request, 'Exam type, subject, question text, and options A-D are all required.')
+            options_ready = all((
+                opt_a or opt_a_img,
+                opt_b or opt_b_img,
+                opt_c or opt_c_img,
+                opt_d or opt_d_img,
+            ))
+            if not (exam and subject and q_text and options_ready):
+                messages.error(request, 'Exam type, subject, question text, and options A–D (text or diagram image) are required.')
                 return redirect('question_upload_portal')
 
             topic_obj = None
@@ -842,12 +882,18 @@ def question_upload_portal(request):
                 question_text=q_text,
                 question_image=q_image,
                 option_a=opt_a,
+                option_a_image=opt_a_img,
                 option_b=opt_b,
+                option_b_image=opt_b_img,
                 option_c=opt_c,
+                option_c_image=opt_c_img,
                 option_d=opt_d,
+                option_d_image=opt_d_img,
                 option_e=opt_e,
+                option_e_image=opt_e_img,
                 correct_option=correct,
                 explanation=explanation,
+                explanation_image=explanation_img,
                 difficulty=difficulty,
                 source_reference=source_ref,
                 created_by=request.user,
@@ -865,8 +911,8 @@ def question_upload_portal(request):
             provider = request.POST.get('provider', 'aloc')
             api_key = (request.POST.get('api_key') or '').strip() or config('ALOC_API_KEY', default='')
             custom_url = (request.POST.get('custom_url') or '').strip()
-            exam = ExamType.objects.filter(id=request.POST.get('api_exam_type')).first()
-            subject = Subject.objects.filter(id=request.POST.get('api_subject')).first()
+            exam = _get_model_by_id(ExamType, request.POST.get('api_exam_type'))
+            subject = _get_model_by_id(Subject, request.POST.get('api_subject'))
             year_val = parse_year(request.POST.get('api_year'))
             try:
                 limit = int(request.POST.get('api_limit', 25))
@@ -914,6 +960,7 @@ def question_upload_portal(request):
     })
 
 
+@staff_member_required(login_url='admin:login')
 def download_csv_template(request):
     content = generate_csv_template_string()
     response = HttpResponse(content, content_type='text/csv; charset=utf-8')
@@ -921,10 +968,19 @@ def download_csv_template(request):
     return response
 
 
+@staff_member_required(login_url='admin:login')
 def download_json_template(request):
     content = generate_json_template_string()
     response = HttpResponse(content, content_type='application/json; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="legitedu_cbt_questions_template.json"'
+    return response
+
+
+@staff_member_required(login_url='admin:login')
+def download_zip_template(request):
+    content = generate_zip_template_bytes()
+    response = HttpResponse(content, content_type='application/zip')
+    response['Content-Disposition'] = 'attachment; filename="legitedu_cbt_questions_with_diagrams_template.zip"'
     return response
 
 
@@ -934,7 +990,7 @@ def parse_pdf_upload(request):
     Accepts either raw extracted text (from browser PDF.js) or an uploaded .pdf/.txt file,
     parses questions + options + answer keys, and returns editable JSON preview rows.
     """
-    if not (request.user.is_authenticated and request.user.is_staff):
+    if not (request.user.is_authenticated and request.user.is_active and request.user.is_staff):
         return JsonResponse({'ok': False, 'error': 'Staff/Admin login required to parse and import documents.'}, status=403)
 
     raw_text = (request.POST.get('raw_text') or '').strip()
@@ -968,7 +1024,7 @@ def parse_pdf_upload(request):
 @require_POST
 def commit_parsed_questions(request):
     """Bulk commit reviewed & edited questions from the PDF/Text Preview Table."""
-    if not (request.user.is_authenticated and request.user.is_staff):
+    if not (request.user.is_authenticated and request.user.is_active and request.user.is_staff):
         return JsonResponse({'ok': False, 'error': 'Staff/Admin login required.'}, status=403)
 
     try:
@@ -980,8 +1036,8 @@ def commit_parsed_questions(request):
     if not records:
         return JsonResponse({'ok': False, 'error': 'No questions to import.'}, status=400)
 
-    default_exam = ExamType.objects.filter(id=payload.get('exam_type_id')).first()
-    default_subject = Subject.objects.filter(id=payload.get('subject_id')).first()
+    default_exam = _get_model_by_id(ExamType, payload.get('exam_type_id'))
+    default_subject = _get_model_by_id(Subject, payload.get('subject_id'))
     default_year = parse_year(payload.get('year'))
     source_name = (payload.get('source_name') or 'PDF Practice Import').strip()
     source_type = payload.get('source_type') or 'pdf'

@@ -22,9 +22,6 @@
                 <a href="{% url 'cbt_exam_setup' %}{% if filters.subject %}?subject={{ filters.subject }}{% endif %}" class="btn btn-primary btn-sm fw-bold">
                     <i class="fa-solid fa-play me-1"></i> Practice in CBT Mode
                 </a>
-                <a href="{% url 'question_upload_portal' %}" class="btn btn-outline-light btn-sm">
-                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Questions
-                </a>
             </div>
         </div>
     </div>
@@ -127,10 +124,13 @@
             <div class="cbt-question-text mb-3">{{ q.question_text|safe }}</div>
 
             <div class="mb-3 qb-options-group" data-correct="{{ q.correct_option }}">
-                {% for letter, text in q.get_options_list %}
-                <div class="qb-option-item" data-letter="{{ letter }}">
-                    <strong class="me-1">{{ letter }}.</strong>
-                    <span>{{ text }}</span>
+                {% for opt in q.get_options_detailed %}
+                <div class="qb-option-item" data-letter="{{ opt.letter }}">
+                    <strong class="me-1">{{ opt.letter }}.</strong>
+                    <div class="cbt-option-content">
+                        {% if opt.text %}<span class="d-block">{{ opt.text }}</span>{% endif %}
+                        {% if opt.image %}<img src="{{ opt.image }}" alt="Option {{ opt.letter }} diagram" class="cbt-option-image">{% endif %}
+                    </div>
                 </div>
                 {% endfor %}
             </div>
@@ -155,7 +155,8 @@
                 <div class="fw-bold mb-1">
                     <i class="fa-solid fa-circle-check text-success me-1"></i> Correct Answer: Option {{ q.correct_option }}
                 </div>
-                <div>{{ q.explanation|default:"Answer verified. Add a worked explanation or discuss this question below." }}</div>
+                {% if q.explanation %}<div>{{ q.explanation }}</div>{% elif not q.explanation_image %}<div>Answer verified. Add a worked explanation or discuss this question below.</div>{% endif %}
+                {% if q.explanation_image %}<img src="{{ q.explanation_image.url }}" alt="Worked explanation diagram" class="cbt-explanation-image mt-2">{% endif %}
             </div>
 
             <!-- Collapsible Discussions Thread -->
@@ -191,10 +192,9 @@
         <div class="empty-state-card text-center">
             <i class="fa-solid fa-book-open fa-3x mb-3"></i>
             <h5>No Past Questions Found for Those Filters</h5>
-            <p class="mb-3">Try clearing your filters or upload your PDF / CSV / JSON question packs into the Question Bank.</p>
+            <p class="mb-3">Try clearing your filters or selecting another exam body or subject.</p>
             <div class="d-flex justify-content-center gap-2">
                 <a href="{% url 'question_bank' %}" class="btn btn-outline-secondary">Reset Filters</a>
-                <a href="{% url 'question_upload_portal' %}" class="btn btn-primary fw-bold">Open Upload Portal</a>
             </div>
         </div>
         {% endfor %}
